@@ -2816,9 +2816,9 @@ Sin embargo, durante la revisión de código de cierre de semana, **Alba Torres*
 > *«Equipo, hemos encapsulado los datos de `Fichaje`, pero mirad cómo seguimos tratando al objeto desde `ControlAccesoQR`:*
 > 
 > 
-> 1. * **Clase medio anémica.** Métodos como `determinarZonaAutorizada(char)` y `obtenerEstanciaMaximaPorPerfil(char)` siguen viviendo dentro de `ControlAccesoQR` como funciones estáticas sueltas, obligándonos a sacar el `perfil` del fichaje para preguntarlo fuera. Esos comportamientos pertenecen a `Fichaje`.*  
-> 2. * **Llamada manual a `.describir()`.** Cada vez que imprimimos un objeto directamente en consola o lo inspeccionamos en el depurador sin llamar a `.describir()`, Java muestra algo críptico como `Fichaje@4a574795`. Java tiene un mecanismo estándar para que cualquier objeto sepa presentarse a sí mismo automáticamente: el método **`toString()`**.*  
-> 3. * **Detección de doble lectura accidental (anti-rebote).** El conserje nos pidió detectar si un alumno pasa dos veces seguidas su tarjeta por el lector en el mismo sentido (`ultimoFichaje` y el nuevo tránsito tienen el mismo DNI). Para resolverlo sin extraer datos en el `main`, un objeto `Fichaje` debe saber **compararse directamente con otro objeto `Fichaje` recibido como parámetro**»*.  
+> * **Clase medio anémica.** Métodos como `determinarZonaAutorizada(char)` y `obtenerEstanciaMaximaPorPerfil(char)` siguen viviendo dentro de `ControlAccesoQR` como funciones estáticas sueltas, obligándonos a sacar el `perfil` del fichaje para preguntarlo fuera. Esos comportamientos pertenecen a `Fichaje`.*  
+> * **Llamada manual a `.describir()`.** Cada vez que imprimimos un objeto directamente en consola o lo inspeccionamos en el depurador sin llamar a `.describir()`, Java muestra algo críptico como `Fichaje@4a574795`. Java tiene un mecanismo estándar para que cualquier objeto sepa presentarse a sí mismo automáticamente: el método **`toString()`**.*  
+> * **Detección de doble lectura accidental (anti-rebote).** El conserje nos pidió detectar si un alumno pasa dos veces seguidas su tarjeta por el lector en el mismo sentido (`ultimoFichaje` y el nuevo tránsito tienen el mismo DNI). Para resolverlo sin extraer datos en el `main`, un objeto `Fichaje` debe saber **compararse directamente con otro objeto `Fichaje` recibido como parámetro**»*.  
 
 **Laia Claramunt** y **Pau Ferrer** concretan el cierre técnico de la Semana 10:
 
@@ -2895,8 +2895,8 @@ flowchart LR
     RefCopia --> Objeto
 ```
 
-1. **Los cambios sobre el estado del objeto SÍ persisten:** Si dentro de un método ejecutas `f.setMotivo("Rectificado")`, estás modificando el objeto real del *Heap*, por lo que `ultimoFichaje` en `main` verá ese cambio.
-2. **Reasignar el parámetro NO afecta a la variable original:** Si dentro del método escribes `f = null;` o `f = new Fichaje(...)`, solo cambias hacia dónde apunta la copia local `f` en la pila del método; `ultimoFichaje` en `main` seguirá apuntando imperturbable al objeto `@10a4`.
+1. **Los cambios sobre el estado del objeto SÍ persisten.** Si dentro de un método ejecutas `f.setMotivo("Rectificado")`, estás modificando el objeto real del *Heap*, por lo que `ultimoFichaje` en `main` verá ese cambio.
+2. **Reasignar el parámetro NO afecta a la variable original.** Si dentro del método escribes `f = null;` o `f = new Fichaje(...)`, solo cambias hacia dónde apunta la copia local `f` en la pila del método; `ultimoFichaje` en `main` seguirá apuntando imperturbable al objeto `@10a4`.
 
 ##### C. El método universal `toString()` y la anotación `@Override`
 
@@ -3828,8 +3828,8 @@ Sin embargo, al preparar el sistema del **IES El Caminàs** para operar con múl
 
 > *«Fijaos en nuestra variable `int idUltimoFichaje = 1042;` dentro del `main`:*  
 > 
-> 1. * **Dependencia del orquestador para numerar objetos:** Cada vez que el sistema crea un `Fichaje`, el `main` tiene que acordarse de incrementar manualmente `idUltimoFichaje++` y pasárselo al constructor. Peor aún: si un acceso es denegado en una salida, no incrementábamos el contador y dos objetos `Fichaje` terminaban compartiendo el **mismo número de registro `#1042`**. La clase `Fichaje` debería saber **autonumerar cada instancia de forma única y global** desde el mismo constructor, y llevar su propia cuenta de cuántos objetos se han fabricado.*    
-> 2. * **Reglas de dominio dispersas:** Métodos como `esTemperaturaCorporalSegura`, `esDniValido` o `esPerfilAutorizado` siguen viviendo en `ControlAccesoQR`, cuando en realidad validan reglas propias de un fichaje, útiles incluso **antes** de instanciar el objeto»*.  
+> * **Dependencia del orquestador para numerar objetos:** Cada vez que el sistema crea un `Fichaje`, el `main` tiene que acordarse de incrementar manualmente `idUltimoFichaje++` y pasárselo al constructor. Peor aún: si un acceso es denegado en una salida, no incrementábamos el contador y dos objetos `Fichaje` terminaban compartiendo el **mismo número de registro `#1042`**. La clase `Fichaje` debería saber **autonumerar cada instancia de forma única y global** desde el mismo constructor, y llevar su propia cuenta de cuántos objetos se han fabricado.*    
+> * **Reglas de dominio dispersas:** Métodos como `esTemperaturaCorporalSegura`, `esDniValido` o `esPerfilAutorizado` siguen viviendo en `ControlAccesoQR`, cuando en realidad validan reglas propias de un fichaje, útiles incluso **antes** de instanciar el objeto»*.  
 
 **Laia Claramunt** toma el rotulador y abre la pizarra para presentar el tema del día:
 
@@ -3922,9 +3922,9 @@ Si intentas leer `this.nombre` o `id` dentro de un método `static`, el compilad
 
 Evolucionamos la versión `v3.4` a la **`v3.5`**, iniciando la Semana 11:
 
-1. **`Fichaje.java` autonumera sus instancias:** Incorpora `ultimoIdAsignado` y `totalFichajesCreados` como atributos `private static`, eliminando el parámetro `id` manual de sus constructores. Cada `Fichaje` (autorizado o denegado) obtiene un identificador irrepetible al nacer.  
-2. **Migración de constantes y validaciones estáticas a `Fichaje`:** Se trasladan a `Fichaje` sus constantes biométricas/documentales (`TEMP_MIN_SEGURA`, `TEMP_MAX_FIEBRE`, `LONGITUD_DNI`) y sus predicados estáticos (`esTemperaturaSegura`, `esDniValido`, `esPerfilValido`).  
-3. **`ControlAccesoQR.java` liberado de contadores manuales:** Desaparece la variable suelta `idUltimoFichaje` del `main`. Tanto la Opción 1 como la Opción 2 (ráfagas) fabrican objetos `Fichaje` directamente, y el Monitor de Telemetría (Opción 3) consulta `Fichaje.getTotalFichajesCreados()`.  
+1. **`Fichaje.java` autonumera sus instancias.** Incorpora `ultimoIdAsignado` y `totalFichajesCreados` como atributos `private static`, eliminando el parámetro `id` manual de sus constructores. Cada `Fichaje` (autorizado o denegado) obtiene un identificador irrepetible al nacer.  
+2. **Migración de constantes y validaciones estáticas a `Fichaje`.** Se trasladan a `Fichaje` sus constantes biométricas/documentales (`TEMP_MIN_SEGURA`, `TEMP_MAX_FIEBRE`, `LONGITUD_DNI`) y sus predicados estáticos (`esTemperaturaSegura`, `esDniValido`, `esPerfilValido`).  
+3. **`ControlAccesoQR.java` liberado de contadores manuales.** Desaparece la variable suelta `idUltimoFichaje` del `main`. Tanto la Opción 1 como la Opción 2 (ráfagas) fabrican objetos `Fichaje` directamente, y el Monitor de Telemetría (Opción 3) consulta `Fichaje.getTotalFichajesCreados()`.  
 
 ##### A. Comparativa de cambios respecto a v3.4 (`diff`)
 
