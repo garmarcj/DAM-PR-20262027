@@ -3828,8 +3828,8 @@ Sin embargo, al preparar el sistema del **IES El Caminàs** para operar con múl
 
 > *«Fijaos en nuestra variable `int idUltimoFichaje = 1042;` dentro del `main`:*  
 > 
-> * **Dependencia del orquestador para numerar objetos:** Cada vez que el sistema crea un `Fichaje`, el `main` tiene que acordarse de incrementar manualmente `idUltimoFichaje++` y pasárselo al constructor. Peor aún: si un acceso es denegado en una salida, no incrementábamos el contador y dos objetos `Fichaje` terminaban compartiendo el **mismo número de registro `#1042`**. La clase `Fichaje` debería saber **autonumerar cada instancia de forma única y global** desde el mismo constructor, y llevar su propia cuenta de cuántos objetos se han fabricado.*    
-> * **Reglas de dominio dispersas:** Métodos como `esTemperaturaCorporalSegura`, `esDniValido` o `esPerfilAutorizado` siguen viviendo en `ControlAccesoQR`, cuando en realidad validan reglas propias de un fichaje, útiles incluso **antes** de instanciar el objeto»*.  
+> * **Dependencia del orquestador para numerar objetos:** Cada vez que el sistema crea un `Fichaje`, el `main` tiene que acordarse de incrementar manualmente `idUltimoFichaje++` y pasárselo al constructor. Peor aún: si un acceso es denegado en una salida, no incrementábamos el contador y dos objetos `Fichaje` terminaban compartiendo el **mismo número de registro `#1042`**. La clase `Fichaje` debería saber **autonumerar cada instancia de forma única y global** desde el mismo constructor, y llevar su propia cuenta de cuántos objetos se han fabricado.    
+> * **Reglas de dominio dispersas:** Métodos como `esTemperaturaCorporalSegura`, `esDniValido` o `esPerfilAutorizado` siguen viviendo en `ControlAccesoQR`, cuando en realidad validan reglas propias de un fichaje, útiles incluso **antes** de instanciar el objeto».  
 
 **Laia Claramunt** toma el rotulador y abre la pizarra para presentar el tema del día:
 
@@ -3872,8 +3872,8 @@ classDiagram
 ##### A. Atributos `static`: memoria compartida y contadores autoincrementales
 
 Cuando declaramos un atributo como `private static int ultimoIdAsignado = 1042;`:
-* No existe una copia dentro de cada objeto `Fichaje`.
-* Existe **una sola copia compartida** en la memoria de clase desde que arranca el programa.
+* No existe una copia dentro de cada objeto `Fichaje`.  
+* Existe **una sola copia compartida** en la memoria de clase desde que arranca el programa.  
 * Si el constructor ejecuta `ultimoIdAsignado++; this.id = ultimoIdAsignado;`, cada nuevo objeto creado con `new` recibe automáticamente un identificador irrepetible y consecutivo (`1043`, `1044`, `1045`...), sin que `main` tenga que llevar la cuenta.
 
 ```mermaid
@@ -4759,6 +4759,48 @@ Inspecciona en tiempo de ejecución cómo separa la JVM la memoria compartida de
 3. **Verificación de persistencia tras limpieza:**  
    Asigna `obj1 = null; obj2 = null;`, avanza un paso con **`F8`** e invoca en la consola de evaluación (`Alt + F8`) el *getter* estático de tu clase (`TuClase.getTotalCreados()`). Certifica en la cabecera Javadoc de tu clase que el contador estático sobrevive intacto en el área de clases aunque los objetos individuales hayan quedado huérfanos en el *Heap*.
 
+...en lenguaje claro, directo y paso a paso...
+
+##### Kata 1 (Cinturón blanco). Numeración automática y reglas `static` en tu clase
+
+Abre tu clase entidad en `pr/src/` (`Personaje.java`, `Item.java`, `Bola.java` o `Credencial.java`) y añade lo siguiente para que los objetos se numeren solos y la clase tenga utilidades propias:
+1. Un atributo normal `private int id;` (cada objeto tendrá su propio número).
+2. Un atributo compartido `private static int contadorCreados = 0;` (solo hay uno para toda la clase).
+3. En tu constructor principal, suma 1 al contador (`contadorCreados++;`) y guárdalo en el objeto (`this.id = contadorCreados;`). Añade `getId()` (normal) y `public static int getTotalCreados()` (estático).
+4. Añade las constantes `public static final` y el método de validación `static` que correspondan a tu proyecto:
+
+* **Aventura conversacional (`Personaje.java`):** Numera automáticamente cada combatiente (`#1`, `#2`, `#3`...). Declara como `public static final` la salud máxima permitida (por ejemplo, `100`) y crea un método `static` llamado `esSaludValida(int salud)` que devuelva `true` si la salud está entre `0` y ese máximo. En `main`, crea 3 personajes e imprime `Personaje.getTotalCreados()`.
+* **Motor de recomendación (`Item.java`):** Genera un código numérico automático (`id`) para cada ítem del catálogo sin pedirlo por parámetro en el constructor. Declara como `public static final` las notas mínima (`0.0`) y máxima (`10.0`) y crea un método `static` `esValoracionValida(double nota)` para comprobar si una nota está en rango antes de crear el ítem. En `main`, crea varios ítems e imprime `Item.getTotalCreados()`.
+* **Simulador de físicas 2D (`Bola.java`):** Asigna automáticamente un número de serie (`id`) a cada bola creada. Declara como `public static final` la gravedad estándar (`9.8`) y crea un método `static` `esVelocidadSegura(double velocidad)` para comprobar si no supera un límite máximo antes de lanzarla. En `main`, crea varias bolas e imprime `Bola.getTotalCreados()`.
+* **Bóveda de contraseñas (`Credencial.java`):** Asigna automáticamente un número de registro (`id`) a cada credencial nueva. Declara como `public static final` la longitud mínima segura (`8`) y crea un método `static` `esClaveSegura(String clave)` que permita comprobar si una contraseña sirve *antes* incluso de hacer `new Credencial(...)`. En `main`, crea varias credenciales e imprime `Credencial.getTotalCreados()`.
+
+---
+
+##### Kata 2 (Cinturón marrón). Qué puede y qué NO puede hacer un método `static`
+
+Haz estas dos comprobaciones rápidas para entender dónde está la frontera entre lo `static` y lo normal:
+
+1. **Provocar el error de Java:**  
+   Dentro de uno de tus métodos `static` (por ejemplo, en `getTotalCreados()`), intenta escribir una línea que lea un atributo normal de un objeto (por ejemplo, `System.out.println(this.nombre);` o `System.out.println(id);`).
+   * Verás que IntelliJ lo subraya en rojo diciendo: `non-static variable ... cannot be referenced from a static context`.
+   * **¿Por qué pasa esto?** Porque un método `static` se puede llamar sin haber creado ningún objeto todavía (`Personaje.getTotalCreados()`), así que Java no sabe de qué objeto concreto le estás pidiendo el nombre. Borra esa línea roja y deja un comentario breve explicándolo.
+2. **Comprobar el caso contrario:**  
+   Ahora ve a tu método `toString()` (que **no** lleva `static`) y haz que muestre tanto su `id` como el total creado hasta ese momento (por ejemplo: `"#2 de 3 creados"`). Comprueba que un método normal de objeto **sí** puede leer las variables `static` sin problemas.
+
+---
+
+##### Kata 3 (Cinturón negro). Ver la carpeta `static` compartida en el Debug de IntelliJ
+
+Comprueba visualmente en la memoria de IntelliJ dónde se guarda una variable `static` frente a una variable normal:
+
+1. En `main`, crea **3 objetos seguidos** de tu clase (`obj1`, `obj2`, `obj3`), pon un punto rojo (*breakpoint*) justo después de crear el tercero y pulsa el icono de **Debug (`Shift + F9`)**.
+2. En la pestaña **Variables** de abajo, despliega `obj1` y despliega también `obj2`:
+   * Fíjate en que cada objeto tiene su propio `id` distinto (`1` en `obj1`, `2` en `obj2`, `3` en `obj3`).
+   * Ahora busca dentro de `obj1` la subcarpeta que pone **`static`** y ábrela: verás que `contadorCreados` vale **`3`**. Abre la subcarpeta **`static`** dentro de `obj2` y verás que también vale **`3`** (porque es una única variable compartida entre todos los objetos).
+3. **Comprueba que no se borra al soltar los objetos:**  
+   Añade después en `main` las líneas `obj1 = null; obj2 = null; obj3 = null;` y pasa por encima de ellas con **`F8`** en el Debug (o imprime después en consola `TuClase.getTotalCreados()`). Comprueba que aunque hayas puesto a `null` los 3 objetos, el contador `static` sigue valiendo **`3`** porque pertenece a la clase, no a los objetos individuales.
+
+
 ---
 
 ### Día 41 - 2 sesiones
@@ -4770,7 +4812,8 @@ Inspecciona en tiempo de ejecución cómo separa la JVM la memoria compartida de
 Son las 15:00 h del **martes 24 de noviembre de 2026**. En las oficinas de **AzaharTech** en Castellón de la Plana, el equipo revisa el archivo `ControlAccesoQR.java` de la versión `v3.5`. Aunque `Fichaje.java` ya gestiona su propia secuencia autoincremental `static` y sus validaciones, **Alba Torres** señala un problema evidente en el archivo principal:
 
 > *«Equipo, mirad el tamaño que sigue teniendo el método `main` de `ControlAccesoQR.java`: supera las doscientas líneas. Aunque hemos extraído la entidad `Fichaje`, nuestro `main` sigue mezclando dos mundos completamente distintos:*
-> 1. *Por un lado, **la interfaz de consola** (dibujar el menú, leer texto con `Scanner` y capturar excepciones `try-catch`).*
+> 
+> 1. *Por un lado, **la interfaz de consola** (dibujar el menú, leer texto con `Scanner` y capturar excepciones `try-catch`).*  
 > 2. *Por otro, **el estado físico y la lógica operativa del torno del instituto**: controlar `personasEnCentro`, calcular el aforo disponible, acumular los picos térmicos, recordar `ultimoFichaje` y `penultimoFichaje`, procesar las ráfagas y ejecutar la evacuación.*
 >
 > *Si mañana el **IES El Caminàs** nos pide controlar dos tornos independientes con estados separados (el del Vestíbulo Principal y el de Puerta Norte), no podríamos hacerlo sin duplicar de nuevo todas las variables del `main`»*.
@@ -4883,9 +4926,10 @@ if (tornoPrincipal != null && tornoPrincipal.getUltimoFichaje() != null) {
 #### 3. Evolución del caso guía a `ControlAccesoQR v3.6` (Arquitectura en 3 clases)
 
 Evolucionamos el proyecto de la versión `v3.5` a la **`v3.6`**, distribuyendo el sistema en **tres archivos Java cooperantes**:
-1. **`Fichaje.java` (Sin cambios necesarios respecto a `v3.5`):** Prueba palpable del desacoplo modular: la entidad base sigue funcionando intacta sin saber que ahora es administrada por un `Torno`.
-2. **`Torno.java` (Nueva clase contenedora de negocio):** Encapsula el estado del campus (`personasEnCentro`, `aforoMaximo`), los acumuladores estadísticos, el generador de tokens `Random` y la composición con `ultimoFichaje` y `penultimoFichaje`. Sus métodos `registrarEntrada` y `registrarSalida` **fabrican y retornan objetos `Fichaje`**.
-3. **`ControlAccesoQR.java` (`v3.6` - Capa de presentación depurada):** Se reduce drásticamente. Su única misión es mostrar el panel de operaciones, capturar datos por `Scanner` con `try-catch` y delegar cada acción en `tornoPrincipal`.
+
+1. **`Fichaje.java` (sin cambios respecto a `v3.5`).** la clase sigue funcionando intacta sin saber que ahora es administrada por un `Torno`.  
+2. **`Torno.java` (nueva clase para la capa de negocio).** Encapsula el estado del campus (`personasEnCentro`, `aforoMaximo`), los acumuladores estadísticos, el generador de tokens `Random` y la composición con `ultimoFichaje` y `penultimoFichaje`. Sus métodos `registrarEntrada` y `registrarSalida` **fabrican y retornan objetos `Fichaje`**.  
+3. **`ControlAccesoQR.java` (`v3.6` - para la capa de presentación).** Se reduce drásticamente. Su única misión es mostrar el menú, capturar datos desde `Scanner` y controlarlos con `try-catch` y delegar cada acción en `tornoPrincipal`.
 
 ##### A. Comparativa de cambios respecto a v3.5 (`diff`)
 
@@ -5735,44 +5779,40 @@ Verifica visualmente la reducción de acoplamiento y la estructura anidada en me
 
 ...en lenguaje claro, directo y paso a paso...
 
-##### Kata 1 (Cinturón blanco). Numeración automática y reglas `static` en tu clase
+#### Kata 1 (Cinturón blanco). Una clase que organiza tus primeros objetos
 
-Abre tu clase entidad en `pr/src/` (`Personaje.java`, `Item.java`, `Bola.java` o `Credencial.java`) y añade lo siguiente para que los objetos se numeren solos y la clase tenga utilidades propias:
-1. Un atributo normal `private int id;` (cada objeto tendrá su propio número).
-2. Un atributo compartido `private static int contadorCreados = 0;` (solo hay uno para toda la clase).
-3. En tu constructor principal, suma 1 al contador (`contadorCreados++;`) y guárdalo en el objeto (`this.id = contadorCreados;`). Añade `getId()` (normal) y `public static int getTotalCreados()` (estático).
-4. Añade las constantes `public static final` y el método de validación `static` que correspondan a tu proyecto:
+Crea un segundo archivo `.java` en `pr/src/` (sin método `main`) para representar un lugar, usuario o gestor que **guarde dentro** objetos de la primera clase que creaste en la Semana 10. Después, mueve allí las operaciones para que tu `MiProyecto.java` (`main`) quede mucho más corto y limpio:
 
-* **Aventura conversacional (`Personaje.java`):** Numera automáticamente cada combatiente (`#1`, `#2`, `#3`...). Declara como `public static final` la salud máxima permitida (por ejemplo, `100`) y crea un método `static` llamado `esSaludValida(int salud)` que devuelva `true` si la salud está entre `0` y ese máximo. En `main`, crea 3 personajes e imprime `Personaje.getTotalCreados()`.
-* **Motor de recomendación (`Item.java`):** Genera un código numérico automático (`id`) para cada ítem del catálogo sin pedirlo por parámetro en el constructor. Declara como `public static final` las notas mínima (`0.0`) y máxima (`10.0`) y crea un método `static` `esValoracionValida(double nota)` para comprobar si una nota está en rango antes de crear el ítem. En `main`, crea varios ítems e imprime `Item.getTotalCreados()`.
-* **Simulador de físicas 2D (`Bola.java`):** Asigna automáticamente un número de serie (`id`) a cada bola creada. Declara como `public static final` la gravedad estándar (`9.8`) y crea un método `static` `esVelocidadSegura(double velocidad)` para comprobar si no supera un límite máximo antes de lanzarla. En `main`, crea varias bolas e imprime `Bola.getTotalCreados()`.
-* **Bóveda de contraseñas (`Credencial.java`):** Asigna automáticamente un número de registro (`id`) a cada credencial nueva. Declara como `public static final` la longitud mínima segura (`8`) y crea un método `static` `esClaveSegura(String clave)` que permita comprobar si una contraseña sirve *antes* incluso de hacer `new Credencial(...)`. En `main`, crea varias credenciales e imprime `Credencial.getTotalCreados()`.
+* **Aventura conversacional:** Crea `Escena.java` con el nombre de la sala y dos atributos privados de tipo `Personaje`: el `heroe` y el `enemigo`. Añade un constructor, un método `jugarAsalto()` que haga que ambos se ataquen usando sus propios métodos, y `toString()`. En `MiProyecto.java`, crea la escena y deja que el menú simplemente llame a `escena.jugarAsalto()`.
+* **Motor de recomendación:** Crea `Usuario.java` con su nombre de perfil y dos atributos privados de tipo `Item`: `ultimoItem` y `mejorItem` (al empezar ambos valdrán `null`). Añade un método `evaluarItem(Item nuevo)` que guarde el último y compruebe con `esMejorQue(...)` si supera al mejor hasta ahora para actualizarlo. Úsalo desde `MiProyecto.java`.
+* **Simulador de físicas 2D:** Crea `Escenario.java` con los límites de pantalla (`anchoMaximo` y `altoMaximo`) y un atributo privado `Bola bola`. Añade un método `avanzarPaso()` que mueva la bola y haga que rebote si choca contra los bordes del escenario. En `MiProyecto.java`, crea un escenario con su bola dentro y lanza la simulación desde allí.
+* **Bóveda de contraseñas:** Crea `PoliticaSeguridad.java` (con la longitud mínima exigida y los días máximos de caducidad) que guarde dos atributos privados de tipo `Credencial`: `ultimaAprobada` y `ultimaRechazada`. Añade un método que reciba los datos de una cuenta nueva, compruebe si cumple las normas, fabrique la `Credencial`, la guarde donde toque y la devuelva.
 
 ---
 
-##### Kata 2 (Cinturón marrón). Qué puede y qué NO puede hacer un método `static`
+#### Kata 2 (Cinturón marrón). Cuidado con encadenar puntos cuando algo vale `null`
 
-Haz estas dos comprobaciones rápidas para entender dónde está la frontera entre lo `static` y lo normal:
+Cuando una clase guarda otro objeto dentro, solemos encadenar varios *getters* seguidos (por ejemplo, `usuario.getMejorItem().getTitulo()`). Haz esta prueba para ver el peligro:
 
-1. **Provocar el error de Java:**  
-   Dentro de uno de tus métodos `static` (por ejemplo, en `getTotalCreados()`), intenta escribir una línea que lea un atributo normal de un objeto (por ejemplo, `System.out.println(this.nombre);` o `System.out.println(id);`).
-   * Verás que IntelliJ lo subraya en rojo diciendo: `non-static variable ... cannot be referenced from a static context`.
-   * **¿Por qué pasa esto?** Porque un método `static` se puede llamar sin haber creado ningún objeto todavía (`Personaje.getTotalCreados()`), así que Java no sabe de qué objeto concreto le estás pidiendo el nombre. Borra esa línea roja y deja un comentario breve explicándolo.
-2. **Comprobar el caso contrario:**  
-   Ahora ve a tu método `toString()` (que **no** lleva `static`) y haz que muestre tanto su `id` como el total creado hasta ese momento (por ejemplo: `"#2 de 3 creados"`). Comprueba que un método normal de objeto **sí** puede leer las variables `static` sin problemas.
+1. **Provocar el fallo a propósito:** En `MiProyecto.java`, justo después de crear tu nueva clase contenedora (cuando todavía no has metido ningún objeto dentro), intenta imprimir un dato de dentro encadenando dos `get...()` seguidos (por ejemplo, `escena.getEnemigo().getNombre()` o `politica.getUltimaAprobada().getServicio()`). Ejecuta y mira cómo salta el error rojo **`NullPointerException`**.
+2. **Protegerlo con un `if` ordenado:** Rodea esa llamada comprobando primero el objeto de fuera y luego el de dentro:
+   ```java
+   if (usuario != null && usuario.getMejorItem() != null) {
+       System.out.println(usuario.getMejorItem().getTitulo());
+   }
+   ```
+   Comprueba que ya no falla (porque si el primer trozo es falso, Java se detiene y no ejecuta el segundo).
+3. **Solución aún mejor:** Escribe un comentario corto explicando por qué es más seguro crear un método dentro de la clase contenedora (como `mostrarResumen()`) en lugar de andar encadenando `.getX().getY()` desde `main`.
 
 ---
 
-##### Kata 3 (Cinturón negro). Ver la carpeta `static` compartida en el Debug de IntelliJ
+#### Kata 3 (Cinturón negro). Mira un objeto dentro de otro en el Debug de IntelliJ
 
-Comprueba visualmente en la memoria de IntelliJ dónde se guarda una variable `static` frente a una variable normal:
-
-1. En `main`, crea **3 objetos seguidos** de tu clase (`obj1`, `obj2`, `obj3`), pon un punto rojo (*breakpoint*) justo después de crear el tercero y pulsa el icono de **Debug (`Shift + F9`)**.
-2. En la pestaña **Variables** de abajo, despliega `obj1` y despliega también `obj2`:
-   * Fíjate en que cada objeto tiene su propio `id` distinto (`1` en `obj1`, `2` en `obj2`, `3` en `obj3`).
-   * Ahora busca dentro de `obj1` la subcarpeta que pone **`static`** y ábrela: verás que `contadorCreados` vale **`3`**. Abre la subcarpeta **`static`** dentro de `obj2` y verás que también vale **`3`** (porque es una única variable compartida entre todos los objetos).
-3. **Comprueba que no se borra al soltar los objetos:**  
-   Añade después en `main` las líneas `obj1 = null; obj2 = null; obj3 = null;` y pasa por encima de ellas con **`F8`** en el Debug (o imprime después en consola `TuClase.getTotalCreados()`). Comprueba que aunque hayas puesto a `null` los 3 objetos, el contador `static` sigue valiendo **`3`** porque pertenece a la clase, no a los objetos individuales.
+1. Pon un punto rojo (*breakpoint*) en `MiProyecto.java` después de haber realizado una operación con tu nueva clase (cuando ya tenga un objeto guardado dentro) y ejecuta en **Debug (`Shift + F9`)**.
+2. En la pestaña **Variables** de abajo, busca tu objeto contenedor (`escena`, `usuario`, `escenario` o `politica`) y haz clic en su flechita para **desplegarlo**:
+   * Verás que el objeto contenedor tiene su propio número `@` (por ejemplo, `Escena@1042`).
+   * Al abrirlo, verás dentro los atributos que apuntan a tus primeros objetos con **sus propios números `@` distintos** (por ejemplo, `heroe: Personaje@1089`).
+3. Dibuja en un comentario o en tu documentación un pequeño diagrama **`classDiagram`** en Mermaid mostrando qué clase contiene a cuál en tu proyecto.
 
 ---
 
@@ -6791,6 +6831,36 @@ Demuestra visualmente en memoria el modelo de agregación compartida sin necesid
 3. **Certificación:**  
    Documenta los identificadores observados en un comentario de la cabecera Javadoc de tu clase compartida, dejando la arquitectura lista para organizarse en **paquetes (`package`)** en el cierre de la Semana 11.
 
+...en lenguaje claro, directo y paso a paso...
+
+#### Kata 1 (Cinturón blanco). Comparte un mismo objeto entre dos sitios a la vez
+
+Ahora vas a crear un **único objeto compartido** en `MiProyecto.java` y se lo vas a pasar por el constructor a **dos** objetos distintos, para comprobar que lo que cambia en uno se ve automáticamente desde el otro:
+
+* **Aventura conversacional:** Crea una tercera clase `Objeto.java` (por ejemplo, un botiquín o antorcha compartida con `nombre` y `cargas`) o usa un único `Personaje` héroe creado en `MiProyecto.java`. Pásale **ese mismo objeto** por el constructor a dos `Escena` distintas (`sala1` y `sala2`). Haz que el héroe reciba daño (o gaste una carga) dentro de `sala1`, y al consultar al héroe desde `sala2` comprueba que ya tiene esa misma vida reducida.
+* **Motor de recomendación:** Crea la clase `Etiqueta.java` (con `nombre` y un `double multiplicadorTendencia`) e instánciala **una sola vez** en `MiProyecto.java`. Pasa esa misma etiqueta por el constructor a dos objetos `Usuario` distintos (`usuario1` y `usuario2`). Cambia el multiplicador de la etiqueta y comprueba que tanto `usuario1` como `usuario2` ven el nuevo valor al instante.
+* **Simulador de físicas 2D:** Crea la clase `EntornoFisico.java` (con `gravedad` y `rozamiento`). Crea **un solo** objeto `EntornoFisico` en `MiProyecto.java` y pásalo por el constructor a dos objetos `Escenario` (o dos `Bola`) distintos. Cambia la gravedad del entorno de `9.8` (Tierra) a `1.6` (Luna) y verifica que ambos escenarios/bolas pasan a calcular con la gravedad lunar a la vez.
+* **Bóveda de contraseñas:** Crea **una sola** instancia de `PoliticaSeguridad` en `MiProyecto.java` y pásala por el constructor a dos gestores de bóveda (o dos `Credencial`) distintos (por ejemplo, `bovedaPersonal` y `bovedaTrabajo`). Cambia en esa política compartida la longitud mínima de 8 a 12 caracteres y comprueba que las dos bóvedas empiezan a exigir 12 caracteres inmediatamente.
+
+---
+
+#### Kata 2 (Cinturón marrón). ¿Qué pasa si haces `new` dentro del constructor en vez de pasarlo?
+
+Haz esta prueba rápida para entender la diferencia entre crear dentro y recibir de fuera:
+
+1. **El fallo de aislarlo sin querer:** Entra en el constructor de tu clase contenedora y, en lugar de guardar el parámetro recibido (`this.recurso = recurso;`), escribe temporalmente **`this.recurso = new TuRecurso(...);`** fabricando uno nuevo dentro.
+2. Ejecuta `MiProyecto.java`, cambia un dato del recurso compartido desde la primera instancia y mira qué imprime la segunda: **no se ha enterado de nada**, porque al hacer `new` dentro del constructor creaste dos objetos separados en memoria en vez de compartir uno solo.
+3. Vuelve a dejar `this.recurso = recurso;` (asegurándote de poner un `if (recurso != null)` por seguridad) y escribe un comentario explicando cuándo conviene hacer `new` dentro (para cosas privadas como `Random`) y cuándo pasarlo por parámetro (para cosas compartidas como `Campus` o `PoliticaSeguridad`).
+
+---
+
+#### Kata 3 (Cinturón negro). Comprueba en el Debug que los dos apuntan al mismo `@id`
+
+1. En `MiProyecto.java`, pon un punto rojo (*breakpoint*) justo después de crear los **dos** objetos que comparten el mismo recurso (por ejemplo, `sala1` y `sala2`, o `bovedaPersonal` y `bovedaTrabajo`) y pulsa **Debug (`Shift + F9`)**.
+2. En la pestaña **Variables** de abajo, despliega los dos objetos:
+   * Comprueba primero que los dos objetos principales tienen números `@` **distintos** (por ejemplo, `Escena@1042` y `Escena@1089`).
+   * Ahora busca dentro de ambos el atributo del objeto compartido y mira su número `@` a la derecha: verás que **tienen exactamente el mismo número `@` en los dos sitios** (por ejemplo, `heroe: Personaje@1105` en ambos). Eso demuestra visualmente en memoria que los dos apuntan al mismo objeto real en el *Heap*.
+
 ---
 
 ### Día 43 - 2 sesiones
@@ -6877,6 +6947,16 @@ flowchart TD
     Acceso -- "Desde el MISMO paquete<br/>(Ej: Campus llamando a Fichaje)" --> Mismo["• Ve miembros <b>public</b><br/>• Ve miembros <b>sin modificador</b> (package-private)<br/>• NO ve miembros <b>private</b>"]
     
     Acceso -- "Desde OTRO paquete distinto<br/>(Ej: ControlAccesoQR llamando a Torno)" --> Otro["• Solo ve miembros <b>public</b><br/>• <b>X BLOQUEADO</b> si no lleva public (error de compilación)<br/>• NO ve miembros <b>private</b>"]
+```
+##### D. Empaquetado en archivos `.jar` como librerías
+
+Cuando queremos compartir nuestras clases de negocio (`Fichaje` y `Campus`) con otro equipo o proyecto sin copiar y pegar archivos `.java` sueltos, las empaquetamos en un archivo `.jar` (Java ARchive). Un `.jar` es un archivo comprimido estándar que contiene nuestras carpetas de paquetes y sus archivos compilados `.class`, listo para añadirse como librería externa en cualquier otro proyecto Java.
+
+```mermaid
+flowchart LR
+Src["Paquete .modelo<br/>(Fichaje.java, Campus.java)"] --> Jar["<b>Empaquetado en IntelliJ</b><br/>Build Artifacts -> modelo.jar"]
+Jar --> Otro["<b>Otro Proyecto Java nuevo</b><br/>Añade modelo.jar como librería"]
+Otro --> Uso["import es.azahartech...modelo.*;<br/>Usa Fichaje sin ver el código fuente"]
 ```
 
 ---
@@ -7660,8 +7740,6 @@ public class ControlAccesoQR {
 ---
 
 #### 4. Segunda sesión: dojo de entrenamiento y katas de código
-
-*(Redactadas con instrucciones claras, directas y paso a paso).*
 
 ##### Kata 1 (Cinturón blanco). Ordena tu proyecto por paquetes en IntelliJ
 
