@@ -4764,15 +4764,16 @@ Inspecciona en tiempo de ejecución cómo separa la JVM la memoria compartida de
 ##### Kata 1 (Cinturón blanco). Numeración automática y reglas `static` en tu clase
 
 Abre tu clase entidad en `pr/src/` (`Personaje.java`, `Item.java`, `Bola.java` o `Credencial.java`) y añade lo siguiente para que los objetos se numeren solos y la clase tenga utilidades propias:
-1. Un atributo normal `private int id;` (cada objeto tendrá su propio número).
-2. Un atributo compartido `private static int contadorCreados = 0;` (solo hay uno para toda la clase).
-3. En tu constructor principal, suma 1 al contador (`contadorCreados++;`) y guárdalo en el objeto (`this.id = contadorCreados;`). Añade `getId()` (normal) y `public static int getTotalCreados()` (estático).
+
+1. Un atributo normal `private int id;` (cada objeto tendrá su propio número).  
+2. Un atributo compartido `private static int contadorCreados = 0;` (solo hay uno para toda la clase).  
+3. En tu constructor principal, suma 1 al contador (`contadorCreados++;`) y guárdalo en el objeto (`this.id = contadorCreados;`). Añade `getId()` (normal) y `public static int getTotalCreados()` (estático).  
 4. Añade las constantes `public static final` y el método de validación `static` que correspondan a tu proyecto:
 
-* **Aventura conversacional (`Personaje.java`):** Numera automáticamente cada combatiente (`#1`, `#2`, `#3`...). Declara como `public static final` la salud máxima permitida (por ejemplo, `100`) y crea un método `static` llamado `esSaludValida(int salud)` que devuelva `true` si la salud está entre `0` y ese máximo. En `main`, crea 3 personajes e imprime `Personaje.getTotalCreados()`.
-* **Motor de recomendación (`Item.java`):** Genera un código numérico automático (`id`) para cada ítem del catálogo sin pedirlo por parámetro en el constructor. Declara como `public static final` las notas mínima (`0.0`) y máxima (`10.0`) y crea un método `static` `esValoracionValida(double nota)` para comprobar si una nota está en rango antes de crear el ítem. En `main`, crea varios ítems e imprime `Item.getTotalCreados()`.
-* **Simulador de físicas 2D (`Bola.java`):** Asigna automáticamente un número de serie (`id`) a cada bola creada. Declara como `public static final` la gravedad estándar (`9.8`) y crea un método `static` `esVelocidadSegura(double velocidad)` para comprobar si no supera un límite máximo antes de lanzarla. En `main`, crea varias bolas e imprime `Bola.getTotalCreados()`.
-* **Bóveda de contraseñas (`Credencial.java`):** Asigna automáticamente un número de registro (`id`) a cada credencial nueva. Declara como `public static final` la longitud mínima segura (`8`) y crea un método `static` `esClaveSegura(String clave)` que permita comprobar si una contraseña sirve *antes* incluso de hacer `new Credencial(...)`. En `main`, crea varias credenciales e imprime `Credencial.getTotalCreados()`.
+* **Aventura conversacional (`Personaje.java`).** Numera automáticamente cada combatiente (`#1`, `#2`, `#3`...). Declara como `public static final` la salud máxima permitida (por ejemplo, `100`) y crea un método `static` llamado `esSaludValida(int salud)` que devuelva `true` si la salud está entre `0` y ese máximo. En `main`, crea 3 personajes e imprime `Personaje.getTotalCreados()`.
+* **Motor de recomendación (`Item.java`).** Genera un código numérico automático (`id`) para cada ítem del catálogo sin pedirlo por parámetro en el constructor. Declara como `public static final` las notas mínima (`0.0`) y máxima (`10.0`) y crea un método `static` `esValoracionValida(double nota)` para comprobar si una nota está en rango antes de crear el ítem. En `main`, crea varios ítems e imprime `Item.getTotalCreados()`.
+* **Simulador de físicas 2D (`Bola.java`).** Asigna automáticamente un número de serie (`id`) a cada bola creada. Declara como `public static final` la gravedad estándar (`9.8`) y crea un método `static` `esVelocidadSegura(double velocidad)` para comprobar si no supera un límite máximo antes de lanzarla. En `main`, crea varias bolas e imprime `Bola.getTotalCreados()`.
+* **Bóveda de contraseñas (`Credencial.java`).** Asigna automáticamente un número de registro (`id`) a cada credencial nueva. Declara como `public static final` la longitud mínima segura (`8`) y crea un método `static` `esClaveSegura(String clave)` que permita comprobar si una contraseña sirve *antes* incluso de hacer `new Credencial(...)`. En `main`, crea varias credenciales e imprime `Credencial.getTotalCreados()`.
 
 ---
 
