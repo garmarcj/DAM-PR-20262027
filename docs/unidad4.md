@@ -4834,11 +4834,11 @@ En Programación Orientada a Objetos, las clases no viven aisladas: colaboran en
 ```mermaid
 classDiagram
     class ControlAccesoQR {
-        <<Capa de Presentación / Consola>>
+        <<Capa de Presentación>>
         +main(args : String[]) void$
     }
     class Torno {
-        <<Capa de Negocio / Contenedora>>
+        <<Capa de Negocio>>
         -idTerminal : int
         -ubicacion : String
         -aforoMaximo : int
@@ -4854,7 +4854,7 @@ classDiagram
         +mostrarTelemetria() void
     }
     class Fichaje {
-        <<Entidad de Dominio>>
+        <<Capa de Dominio>>
         -id : int
         -nombre : String
         -autorizado : boolean
