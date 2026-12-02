@@ -6870,16 +6870,17 @@ Haz esta prueba rápida para entender la diferencia entre crear dentro y recibir
 
 #### 1. Caso guía en AzaharTech
 
-Son las 15:00 h del **jueves 26 de noviembre de 2026**. En la sede de **AzaharTech** en Castellón de la Plana, el equipo cierra la segunda semana del **Sprint 4: «Arquitectos de software»**. Con la versión `v3.7`, la aplicación del **IES El Caminàs** ya cuenta con cuatro archivos Java cooperando en armonía (`ControlAccesoQR`, `Torno`, `Campus` y `Fichaje`).
+Son las 15:00 h del **jueves 26 de noviembre de 2026**. En la sede de **AzaharTech** en Castellón de la Plana, el equipo cierra la segunda semana del **Sprint 4**. Con la versión `v3.7`, la aplicación del **IES El Caminàs** ya cuenta con cuatro archivos Java cooperando en armonía (`ControlAccesoQR`, `Torno`, `Campus` y `Fichaje`).
 
 Sin embargo, al abrir el explorador de archivos del proyecto en IntelliJ, **Laia Claramunt** señala un desorden estructural que empieza a volverse peligroso:
 
 > *«Mirad la carpeta `pr/src/` en nuestro proyecto: tenemos todas las clases tiradas en la raíz, mezcladas en el mismo sitio (el llamado "paquete por defecto").*
 >
 > *Hoy son cuatro archivos, pero en los próximos sprints añadiremos gestores de listas, repositorios de ficheros, interfaces gráficas con Swing y pruebas unitarias. Si metemos treinta archivos sueltos en una única carpeta:*
-> 1. * **Cero arquitectura:** Mezclamos las clases que dibujan menús por consola con las clases que aplican reglas de negocio y las entidades puras de datos.*
-> 2. * **Falsa sensación de visibilidad:** Como todos los archivos viven en la misma carpeta, si olvidamos poner `public` delante de un método o clase, Java no se queja. Pero en proyectos reales el paquete por defecto está desaconsejado.*
-> 3. * **Imposibilidad de reutilizar librerías:** Si quisiéramos compartir nuestras entidades del instituto con otro proyecto distinto en un archivo **`.jar`**, no podríamos empaquetarlas de forma limpia y aislada.*
+> 
+> * **Cero arquitectura:** Mezclamos las clases que dibujan menús por consola con las clases que aplican reglas de negocio y las entidades puras de datos.  
+> * **Falsa sensación de visibilidad:** Como todos los archivos viven en la misma carpeta, si olvidamos poner `public` delante de un método o clase, Java no se queja. Pero en proyectos reales el paquete por defecto está desaconsejado.  
+> * **Imposibilidad de reutilizar librerías:** Si quisiéramos compartir nuestras entidades del instituto con otro proyecto distinto en un archivo **`.jar`**, no podríamos empaquetarlas de forma limpia y aislada.  
 >
 > *Hoy cerramos la Semana 11 organizando el proyecto en una **arquitectura estándar de 3 capas mediante paquetes (`package`)** —**Presentación**, **Lógica de Negocio** y **Modelo**—, conectando las capas con **`import`** y aprendiendo a empaquetar nuestra capa de modelo en un archivo **`.jar`** reutilizable»*.
 
@@ -6890,9 +6891,10 @@ Sin embargo, al abrir el explorador de archivos del proyecto en IntelliJ, **Laia
 Un **paquete (`package`)** es un espacio de nombres que agrupa clases relacionadas según su responsabilidad y que se corresponde físicamente con **carpetas reales** en el disco duro.
 
 En la ingeniería del software empresarial, la forma estándar de organizar los paquetes es la **arquitectura en 3 capas**:
-1. **Capa de Presentación (`presentacion`):** Interfaz con el usuario (menús, lectura por `Scanner`, salida por consola o futuras ventanas gráficas).
-2. **Capa de Lógica de Negocio (`negocio`):** Clases que coordinan las reglas, validaciones, procesos y operaciones del sistema (`Torno`).
-3. **Capa de Modelo (`modelo`):** Entidades puras que representan los datos y el estado del dominio (`Fichaje`, `Campus`).
+
+1. **Capa de Presentación (`presentacion`):** Interfaz con el usuario (menús, lectura por `Scanner`, salida por consola o futuras ventanas gráficas).  
+2. **Capa de Lógica de Negocio (`negocio`):** Clases que coordinan las reglas, validaciones, procesos y operaciones del sistema (`Torno`).  
+3. **Capa de Modelo (`modelo`):** Entidades puras que representan los datos y el estado del dominio (`Fichaje`, `Campus`).  
 
 ```mermaid
 flowchart TD
@@ -7785,7 +7787,7 @@ Ahora que tienes 3 capas separadas en carpetas distintas, haz esta comprobación
 
 #### 1. Caso guía en AzaharTech
 
-Son las 15:00 h del **lunes 30 de noviembre de 2026**. En la sede de **AzaharTech** en Castellón de la Plana arranca la tercera y última semana del **Sprint 4: «Arquitectos de software»**. Con la versión `v3.8`, las clases del **IES El Caminàs** están limpiamente organizadas en paquetes (`modelo`, `dispositivos`, `app`).
+Son las 15:00 h del **lunes 30 de noviembre de 2026**. En la sede de **AzaharTech** en Castellón de la Plana arranca la tercera y última semana del **Sprint 4**. Con la versión `v3.8`, las clases del **IES El Caminàs** están limpiamente organizadas en paquetes (`modelo`, `dispositivos`, `app`).
 
 Sin embargo, durante las pruebas de auditoría administrativa en conserjería, **Alba Torres** plantea una nueva necesidad operativa a **Pau Ferrer** y **Laia Claramunt**:
 
@@ -8811,7 +8813,7 @@ Cuando tu clase contenedora (`Escena`, `Usuario`, `Escenario` o `PoliticaSegurid
 
 #### 1. Caso guía en AzaharTech
 
-Son las 15:00 h del **martes 1 de diciembre de 2026**. En las oficinas de **AzaharTech** en Castellón de la Plana, el equipo encara la recta final del **Sprint 4: «Arquitectos de software»**. Con la versión `v3.9`, el sistema multi-torno del **IES El Caminàs** cuenta con arquitectura empaquetada, agregación en `Campus`, constructor copia defensivo e igualdad estándar con `equals`.
+Son las 15:00 h del **martes 1 de diciembre de 2026**. En las oficinas de **AzaharTech** en Castellón de la Plana, el equipo encara la recta final del **Sprint 4**. Con la versión `v3.9`, el sistema multi-torno del **IES El Caminàs** cuenta con arquitectura empaquetada, agregación en `Campus`, constructor copia defensivo e igualdad estándar con `equals`.
 
 Sin embargo, durante la reunión de coordinación previa al Sprint 5 (cuando empezarán a trabajar en equipo), **Laia Claramunt** plantea un problema de comunicación técnica a **Alba Torres** y **Pau Ferrer**:
 
@@ -10069,7 +10071,7 @@ No hace falta que escribas los `@param` a mano uno por uno:
 
 #### 1. Caso guía en AzaharTech
 
-Son las 15:00 h del **miércoles 2 de diciembre de 2026**. En la sede de **AzaharTech** en Castellón de la Plana, el equipo afronta el penúltimo día del **Sprint 4: «Arquitectos de software»**. Con la versión `v3.10`, el proyecto del **IES El Caminàs** está organizado en paquetes, documentado con Javadoc y protegido con constructores copia y `equals`.
+Son las 15:00 h del **miércoles 2 de diciembre de 2026**. En la sede de **AzaharTech** en Castellón de la Plana, el equipo afronta el penúltimo día del **Sprint 4**. Con la versión `v3.10`, el proyecto del **IES El Caminàs** está organizado en paquetes, documentado con Javadoc y protegido con constructores copia y `equals`.
 
 Sin embargo, **Pau Ferrer** señala un cuello de botella evidente al intentar comprobar que todas esas reglas siguen funcionando tras cada modificación:
 
@@ -10417,7 +10419,7 @@ Los errores reales suelen ocurrir cuando llegan datos inesperados al límite o v
 
 #### 1. Caso guía en AzaharTech
 
-Son las 15:00 h del **jueves 3 de diciembre de 2026**. En la sede de **AzaharTech** en Castellón de la Plana, el equipo afronta la última jornada lectiva del **Sprint 4: «Arquitectos de software»**. Mañana concluye oficialmente el sprint y la semana próxima arrancará el **Hito de Consolidación del 1.er Trimestre**.
+Son las 15:00 h del **jueves 3 de diciembre de 2026**. En la sede de **AzaharTech** en Castellón de la Plana, el equipo afronta la última jornada lectiva del **Sprint 4**. Mañana concluye oficialmente el sprint y la semana próxima arrancará el **Hito de Consolidación del 1.er Trimestre**.
 
 En la pantalla principal, **Laia Claramunt** proyecta el árbol completo de paquetes del proyecto del **IES El Caminàs** junto a **Alba Torres** y **Pau Ferrer**:
 
