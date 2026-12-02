@@ -6877,18 +6877,22 @@ Sin embargo, al abrir el explorador de archivos del proyecto en IntelliJ, **Laia
 > *«Mirad la carpeta `pr/src/` en nuestro proyecto: tenemos todas las clases tiradas en la raíz, mezcladas en el mismo sitio (el llamado "paquete por defecto").*
 >
 > *Hoy son cuatro archivos, pero en los próximos sprints añadiremos gestores de listas, repositorios de ficheros, interfaces gráficas con Swing y pruebas unitarias. Si metemos treinta archivos sueltos en una única carpeta:*
-> 
-> * **Cero organización:** Mezclamos clases de interfaz de consola con clases de datos del negocio y dispositivos físicos.    
-> * **Falsa sensación de visibilidad:** Como todos los archivos viven en la misma carpeta, si olvidamos poner `public` delante de un método o clase, Java no se queja. Pero en proyectos reales (y en Maven) el paquete por defecto está desaconsejado.      
-> * **Colisiones de nombres:** No podríamos tener dos clases con el mismo nombre en zonas distintas del proyecto (por ejemplo, nuestro propio `Usuario` frente al `Usuario` de una librería externa).  
+> 1. * **Cero arquitectura:** Mezclamos las clases que dibujan menús por consola con las clases que aplican reglas de negocio y las entidades puras de datos.*
+> 2. * **Falsa sensación de visibilidad:** Como todos los archivos viven en la misma carpeta, si olvidamos poner `public` delante de un método o clase, Java no se queja. Pero en proyectos reales el paquete por defecto está desaconsejado.*
+> 3. * **Imposibilidad de reutilizar librerías:** Si quisiéramos compartir nuestras entidades del instituto con otro proyecto distinto en un archivo **`.jar`**, no podríamos empaquetarlas de forma limpia y aislada.*
 >
-> *Hoy cerramos la Semana 11 organizando el proyecto en **paquetes (`package`)** profesionales, conectando archivos de distintas carpetas con **`import`** y comprobando en vivo por qué el modificador **`public`** se vuelve obligatorio cuando cruzamos fronteras entre paquetes»*.
+> *Hoy cerramos la Semana 11 organizando el proyecto en una **arquitectura estándar de 3 capas mediante paquetes (`package`)** —**Presentación**, **Lógica de Negocio** y **Modelo**—, conectando las capas con **`import`** y aprendiendo a empaquetar nuestra capa de modelo en un archivo **`.jar`** reutilizable»*.
 
 ---
 
-#### 2. Fundamento teórico: paquetes (`package`), `import` y visibilidad entre carpetas
+#### 2. Fundamento teórico: arquitectura en 3 capas, paquetes (`package`) y empaquetado `.jar`
 
-Un **paquete (`package`)** es un espacio de nombres que agrupa clases relacionadas y que se corresponde físicamente con **carpetas reales** en el disco duro.
+Un **paquete (`package`)** es un espacio de nombres que agrupa clases relacionadas según su responsabilidad y que se corresponde físicamente con **carpetas reales** en el disco duro.
+
+En la ingeniería del software empresarial, la forma estándar de organizar los paquetes es la **arquitectura en 3 capas**:
+1. **Capa de Presentación (`presentacion`):** Interfaz con el usuario (menús, lectura por `Scanner`, salida por consola o futuras ventanas gráficas).
+2. **Capa de Lógica de Negocio (`negocio`):** Clases que coordinan las reglas, validaciones, procesos y operaciones del sistema (`Torno`).
+3. **Capa de Modelo (`modelo`):** Entidades puras que representan los datos y el estado del dominio (`Fichaje`, `Campus`).
 
 ```mermaid
 flowchart TD
@@ -6896,164 +6900,142 @@ flowchart TD
     Es --> Azahar["📁 azahartech/"]
     Azahar --> Caminas["📁 caminas/"]
     
+    Caminas --> Pres["📦 <b>presentacion</b><br/>📄 ControlAccesoQR.java"]
+    Caminas --> Neg["📦 <b>negocio</b><br/>📄 Torno.java"]
     Caminas --> Mod["📦 <b>modelo</b><br/>📄 Campus.java<br/>📄 Fichaje.java"]
-    Caminas --> Disp["📦 <b>dispositivos</b><br/>📄 Torno.java"]
-    Caminas --> App["📦 <b>app</b><br/>📄 ControlAccesoQR.java"]
 ```
 
-##### A. Convención profesional de nombres (dominio invertido)
+##### A. Convención de nombres, `package` e `import` entre capas
 
-Para evitar que dos empresas de software del mundo llamen igual a sus paquetes, Java estandarizó el uso del **nombre de dominio web invertido** en minúsculas y sin espacios:
-
-* Si nuestra consultora tiene el dominio `azahartech.es` y el cliente es `caminas`, la raíz de paquetes es: **`es.azahartech.caminas`**.  
-* Dentro de esa raíz, organizamos por responsabilidad arquitectónica:  
-   * `es.azahartech.caminas.modelo`: entidades de datos y reglas del negocio (`Fichaje`, `Campus`).  
-   * `es.azahartech.caminas.dispositivos`: hardware y controladores de paso (`Torno`).  
-   * `es.azahartech.caminas.app`: punto de entrada con `main` e interfaz de usuario (`ControlAccesoQR`).  
-
-##### B. Declaración `package` e importación `import`
+Para evitar colisiones de nombres entre empresas, se usa el **nombre de dominio web invertido** en minúsculas seguido de la capa (`es.azahartech.caminas.modelo`):
 
 ```mermaid
 flowchart LR
-    subgraph PkgApp ["Paquete: ...caminas.app"]
+    subgraph CapaPres ["Capa 1: Presentación (...presentacion)"]
         Main["ControlAccesoQR.java"]
     end
 
-    subgraph PkgDisp ["Paquete: ...caminas.dispositivos"]
+    subgraph CapaNeg ["Capa 2: Lógica de Negocio (...negocio)"]
         Torno["Torno.java"]
     end
 
-    subgraph PkgMod ["Paquete: ...caminas.modelo"]
+    subgraph CapaMod ["Capa 3: Modelo (...modelo)"]
         Campus["Campus.java"]
         Fichaje["Fichaje.java"]
     end
 
-    Main -- "import ...dispositivos.Torno<br/>import ...modelo.Campus<br/>import ...modelo.Fichaje" --> Torno
+    Main -- "import ...negocio.Torno<br/>import ...modelo.*" --> Torno
     Main --> Campus
     Torno -- "import ...modelo.Campus<br/>import ...modelo.Fichaje" --> Campus
     Torno --> Fichaje
     Campus -. "<b>Mismo paquete:</b><br/>¡NO necesita import!" .-> Fichaje
 ```
 
-1. **La primera línea del archivo:** Todo archivo dentro de un paquete debe declarar obligatoriamente en su primera línea de código: `package es.azahartech.caminas.modelo;`.
-2. **Clases en el mismo paquete:** Pueden usarse directamente sin escribir `import` (por ejemplo, `Campus` usa `Fichaje` sin importarlo porque ambos están en `modelo`).
-3. **Clases en otro paquete:** Requieren escribir `import paquete.NombreClase;` arriba (debajo de `package`), igual que ya hacíamos con `java.util.Scanner` o `java.time.LocalTime`. *(El único paquete que Java importa invisiblemente siempre es `java.lang`, donde viven `String`, `Math` e `Integer`).*
+1. **Primera línea obligatoria:** Todo archivo dentro de un paquete debe declarar arriba: `package es.azahartech.caminas.modelo;`.
+2. **Mismo paquete:** Las clases que conviven en la misma capa (`Campus` y `Fichaje` dentro de `modelo`) se ven directamente **sin escribir `import`**.
+3. **Distinto paquete:** Para usar una clase de otra capa debemos escribir `import paquete.NombreClase;` arriba, debajo del `package` (excepto `java.lang`, que Java importa siempre automáticamente).
 
-##### C. El impacto real de la visibilidad: `public` frente a *package-private*
+##### B. Visibilidad real entre capas: `public` frente a *package-private*
 
-Hasta ayer, cuando todas las clases compartían la misma carpeta, dejar una clase o método sin `public` (visibilidad por defecto o *package-private*) funcionaba sin errores. Al separar las clases en paquetes distintos, la frontera actúa como un muro de seguridad:
+Al separar el código en tres capas/paquetes distintos, los modificadores de acceso cobran su sentido real:
 
 ```mermaid
 flowchart TD
-    Acceso{"¿Desde dónde se intenta usar una clase, constructor o método?"}
+    Acceso{"¿Desde qué capa intentas usar una clase, constructor o método?"}
     
     Acceso -- "Desde el MISMO paquete<br/>(Ej: Campus llamando a Fichaje)" --> Mismo["• Ve miembros <b>public</b><br/>• Ve miembros <b>sin modificador</b> (package-private)<br/>• NO ve miembros <b>private</b>"]
     
-    Acceso -- "Desde OTRO paquete distinto<br/>(Ej: ControlAccesoQR llamando a Torno)" --> Otro["• Solo ve miembros <b>public</b><br/>• <b>X BLOQUEADO</b> si no lleva public (error de compilación)<br/>• NO ve miembros <b>private</b>"]
+    Acceso -- "Desde OTRA capa distinta<br/>(Ej: ControlAccesoQR llamando a Torno)" --> Otro["• Solo ve miembros <b>public</b><br/>• <b>X BLOQUEADO</b> si no lleva public (error de compilación)<br/>• NO ve miembros <b>private</b>"]
 ```
-##### D. Empaquetado en archivos `.jar` como librerías
 
-Cuando queremos compartir nuestras clases de negocio (`Fichaje` y `Campus`) con otro equipo o proyecto sin copiar y pegar archivos `.java` sueltos, las empaquetamos en un archivo `.jar` (Java ARchive). Un `.jar` es un archivo comprimido estándar que contiene nuestras carpetas de paquetes y sus archivos compilados `.class`, listo para añadirse como librería externa en cualquier otro proyecto Java.
+##### C. Empaquetado de clases en librerías (`.jar`)
+
+Cuando queremos distribuir las clases reutilizables de nuestra capa `modelo` para que otro proyecto o equipo pueda usarlas sin copiar archivos `.java` sueltos, las empaquetamos en un archivo **`.jar` (*Java ARchive*)**. Un `.jar` es un fichero comprimido estándar con los `.class` compilados y su estructura de paquetes lista para importarse como librería externa en cualquier proyecto Java:
 
 ```mermaid
 flowchart LR
-Src["Paquete .modelo<br/>(Fichaje.java, Campus.java)"] --> Jar["<b>Empaquetado en IntelliJ</b><br/>Build Artifacts -> modelo.jar"]
-Jar --> Otro["<b>Otro Proyecto Java nuevo</b><br/>Añade modelo.jar como librería"]
-Otro --> Uso["import es.azahartech...modelo.*;<br/>Usa Fichaje sin ver el código fuente"]
+    Src["Capa Modelo (.java)<br/>(Fichaje, Campus)"] --> Jar["<b>Empaquetado en IntelliJ</b><br/>Build Artifacts -> modelo.jar"]
+    Jar --> Otro["<b>Otro Proyecto Java nuevo</b><br/>Añade modelo.jar como librería"]
+    Otro --> Uso["import es.azahartech...modelo.*;<br/>Usa Fichaje sin ver su código fuente"]
 ```
 
 ---
 
-#### 3. Evolución del caso guía a `ControlAccesoQR v3.8` (Arquitectura empaquetada)
+#### 3. Evolución del caso guía a `ControlAccesoQR v3.8` (3 Capas)
 
-Evolucionamos el proyecto de la versión `v3.7` a la **`v3.8`**, organizando las cuatro clases en sus paquetes oficiales:
-
-1. **`es.azahartech.caminas.modelo`:** Aloja `Fichaje.java` y `Campus.java`.  
-2. **`es.azahartech.caminas.dispositivos`:** Aloja `Torno.java`, que importa `Campus` y `Fichaje` desde `.modelo`.  
-3. **`es.azahartech.caminas.app`:** Aloja `ControlAccesoQR.java`, que importa `Torno`, `Campus` y `Fichaje` para orquestar la aplicación por consola.  
+Evolucionamos el proyecto de la versión `v3.7` a la **`v3.8`**, distribuyendo las cuatro clases en la arquitectura de **3 capas**:
+1. **`es.azahartech.caminas.modelo` (Modelo):** `Fichaje.java` y `Campus.java`.
+2. **`es.azahartech.caminas.negocio` (Lógica de negocio):** `Torno.java`, que importa las entidades desde `.modelo`.
+3. **`es.azahartech.caminas.presentacion` (Presentación):** `ControlAccesoQR.java`, que importa `Torno` desde `.negocio` y las entidades desde `.modelo` para orquestar la interfaz de consola.
 
 ##### A. Comparativa de cambios respecto a v3.7 (`diff`)
 
 ```diff
   // =========================================================================
-  // ARCHIVO: pr/src/es/azahartech/caminas/modelo/Fichaje.java
+  // CAPA MODELO: es/azahartech/caminas/modelo/Fichaje.java y Campus.java
   // =========================================================================
 + package es.azahartech.caminas.modelo;
-  import java.time.LocalTime;
+  // Campus no necesita importar Fichaje porque ambos viven en .modelo
 
   // =========================================================================
-  // ARCHIVO: pr/src/es/azahartech/caminas/modelo/Campus.java
+  // CAPA LÓGICA DE NEGOCIO: es/azahartech/caminas/negocio/Torno.java
   // =========================================================================
-+ package es.azahartech.caminas.modelo;
-  // No necesita importar Fichaje porque conviven en el mismo paquete
-
-  // =========================================================================
-  // ARCHIVO: pr/src/es/azahartech/caminas/dispositivos/Torno.java
-  // =========================================================================
-+ package es.azahartech.caminas.dispositivos;
++ package es.azahartech.caminas.negocio;
 + import es.azahartech.caminas.modelo.Campus;
 + import es.azahartech.caminas.modelo.Fichaje;
   import java.util.Random;
 
   // =========================================================================
-  // ARCHIVO: pr/src/es/azahartech/caminas/app/ControlAccesoQR.java (v3.8)
+  // CAPA PRESENTACIÓN: es/azahartech/caminas/presentacion/ControlAccesoQR.java
   // =========================================================================
-+ package es.azahartech.caminas.app;
-+ import es.azahartech.caminas.dispositivos.Torno;
++ package es.azahartech.caminas.presentacion;
++ import es.azahartech.caminas.negocio.Torno;
 + import es.azahartech.caminas.modelo.Campus;
 + import es.azahartech.caminas.modelo.Fichaje;
   import java.util.Scanner;
   import java.time.LocalDate;
 ```
 
-##### B. Foco en la novedad: cabeceras de paquete y visibilidad pública garantizada
+##### B. Foco en la novedad: conexión entre las 3 capas
 
-Observa cómo se conectan los cuatro archivos a través de sus cabeceras `package` e `import`:
+Observa cómo se declaran los paquetes e importaciones para conectar limpiamente Presentación, Lógica de Negocio y Modelo:
 
 ```java
-// 1. En modelo/Fichaje.java:
+// 1. Capa de Modelo (modelo/Fichaje.java y modelo/Campus.java):
 package es.azahartech.caminas.modelo;
-import java.time.LocalTime;
 public class Fichaje { ... }
 
-// 2. En modelo/Campus.java (no importa Fichaje al estar en el mismo paquete):
-package es.azahartech.caminas.modelo;
-public class Campus { ... }
-
-// 3. En dispositivos/Torno.java:
-package es.azahartech.caminas.dispositivos;
+// 2. Capa de Lógica de Negocio (negocio/Torno.java):
+package es.azahartech.caminas.negocio;
 import es.azahartech.caminas.modelo.Campus;
 import es.azahartech.caminas.modelo.Fichaje;
-import java.util.Random;
 public class Torno { ... }
 
-// 4. En app/ControlAccesoQR.java:
-package es.azahartech.caminas.app;
-import es.azahartech.caminas.dispositivos.Torno;
+// 3. Capa de Presentación (presentacion/ControlAccesoQR.java):
+package es.azahartech.caminas.presentacion;
+import es.azahartech.caminas.negocio.Torno;
 import es.azahartech.caminas.modelo.Campus;
 import es.azahartech.caminas.modelo.Fichaje;
-import java.util.Scanner;
-import java.time.LocalDate;
 public class ControlAccesoQR { ... }
 ```
 
 ##### C. Código fuente completo integrado
 
 <details>
-<summary><b>🔍 Desplegar archivos completos: Fichaje.java, Campus.java, Torno.java y ControlAccesoQR.java (v3.8)</b></summary>
+<summary><b>🔍 Desplegar archivos completos en 3 capas: Fichaje.java, Campus.java, Torno.java y ControlAccesoQR.java (v3.8)</b></summary>
 
-**Archivo 1: `pr/src/es/azahartech/caminas/modelo/Fichaje.java`**
+**Archivo 1 (Capa Modelo): `pr/src/es/azahartech/caminas/modelo/Fichaje.java`**
 ```java
 package es.azahartech.caminas.modelo;
 
 /**
- * ENTIDAD DE DOMINIO: REGISTRO DE FICHAJE EN TORNO
+ * CAPA DE MODELO: REGISTRO DE FICHAJE EN TORNO
  * Cliente: IES El Caminàs (Castellón de la Plana)
  * Consultora: AzaharTech Software Consulting
  *
  * Versión 3.8:
- * Organizada dentro del paquete oficial de dominio (es.azahartech.caminas.modelo).
- * Todos los miembros expuestos al exterior disponen de visibilidad public explícita.
+ * Organizada dentro de la capa de modelo (es.azahartech.caminas.modelo).
+ * Todos los miembros de su interfaz pública disponen de visibilidad public explícita.
  *
  * @author Equipo AzaharTech (Alba Torres, Pau Ferrer, Laia Claramunt)
  * @version 3.8 (Noviembre 2026)
@@ -7225,18 +7207,18 @@ public class Fichaje {
 }
 ```
 
-**Archivo 2: `pr/src/es/azahartech/caminas/modelo/Campus.java`**
+**Archivo 2 (Capa Modelo): `pr/src/es/azahartech/caminas/modelo/Campus.java`**
 ```java
 package es.azahartech.caminas.modelo;
 
 /**
- * ENTIDAD DE DOMINIO: ESTADO GLOBAL DEL CAMPUS
+ * CAPA DE MODELO: ESTADO GLOBAL DEL CAMPUS
  * Cliente: IES El Caminàs (Castellón de la Plana)
  * Consultora: AzaharTech Software Consulting
  *
  * Versión 3.8:
- * Organizada dentro del paquete es.azahartech.caminas.modelo.
- * No requiere importar Fichaje al compartir el mismo paquete.
+ * Organizada dentro de la capa de modelo (es.azahartech.caminas.modelo).
+ * No necesita importar Fichaje al compartir el mismo paquete.
  *
  * @author Equipo AzaharTech (Alba Torres, Pau Ferrer, Laia Claramunt)
  * @version 3.8 (Noviembre 2026)
@@ -7356,18 +7338,18 @@ public class Campus {
 }
 ```
 
-**Archivo 3: `pr/src/es/azahartech/caminas/dispositivos/Torno.java`**
+**Archivo 3 (Capa Lógica de Negocio): `pr/src/es/azahartech/caminas/negocio/Torno.java`**
 ```java
-package es.azahartech.caminas.dispositivos;
+package es.azahartech.caminas.negocio;
 
 /**
- * ENTIDAD DE NEGOCIO: TORNO DE CONTROL DE ACCESO
+ * CAPA DE LÓGICA DE NEGOCIO: GESTOR DE ACCESO EN TORNO
  * Cliente: IES El Caminàs (Castellón de la Plana)
  * Consultora: AzaharTech Software Consulting
  *
  * Versión 3.8:
- * Ubicada en el paquete es.azahartech.caminas.dispositivos.
- * Importa explícitamente las clases de dominio desde es.azahartech.caminas.modelo.
+ * Ubicada en la capa de lógica de negocio (es.azahartech.caminas.negocio).
+ * Importa explícitamente las entidades desde la capa de modelo (es.azahartech.caminas.modelo).
  *
  * @author Equipo AzaharTech (Alba Torres, Pau Ferrer, Laia Claramunt)
  * @version 3.8 (Noviembre 2026)
@@ -7516,19 +7498,19 @@ public class Torno {
 }
 ```
 
-**Archivo 4: `pr/src/es/azahartech/caminas/app/ControlAccesoQR.java`**
+**Archivo 4 (Capa Presentación): `pr/src/es/azahartech/caminas/presentacion/ControlAccesoQR.java`**
 ```java
-package es.azahartech.caminas.app;
+package es.azahartech.caminas.presentacion;
 
 /**
- * SISTEMA DE CONTROL DE ASISTENCIA POR CÓDIGO QR
+ * CAPA DE PRESENTACIÓN: INTERFAZ DE CONSOLA MULTI-TORNO
  * Cliente: IES El Caminàs (Castellón de la Plana)
  * Consultora: AzaharTech Software Consulting
  * 
  * Versión 3.8:
- * Cierre de la Semana 11 (Organización en paquetes y visibilidad entre paquetes).
- * Ubicada en es.azahartech.caminas.app, importa las clases públicas de negocio y
- * dispositivos desde sus respectivos paquetes corporativos.
+ * Cierre de la Semana 11 (Arquitectura en 3 capas: Presentación, Negocio y Modelo).
+ * Ubicada en es.azahartech.caminas.presentacion, importa la lógica de negocio y el
+ * modelo desde sus respectivos paquetes corporativos.
  * Mantiene el cumplimiento estricto del principio SESE y blindaje try-catch.
  * 
  * @author Equipo AzaharTech (Alba Torres, Pau Ferrer, Laia Claramunt)
@@ -7537,9 +7519,9 @@ package es.azahartech.caminas.app;
  * 
  */
 
-import es.azahartech.caminas.dispositivos.Torno;
 import es.azahartech.caminas.modelo.Campus;
 import es.azahartech.caminas.modelo.Fichaje;
+import es.azahartech.caminas.negocio.Torno;
 import java.util.Scanner;
 import java.time.LocalDate;
 
@@ -7561,8 +7543,8 @@ public class ControlAccesoQR {
         boolean sesionActiva = true;
 
         System.out.println("======================================================================");
-        System.out.println("   AZAHARTECH · CONTROL MULTI-TORNO EMPAQUETADO - IES EL CAMINÀS      ");
-        System.out.println("   Versión 3.8 (Sprint 4: Arquitectura en Paquetes es.azahartech)     ");
+        System.out.println("   AZAHARTECH · CONTROL MULTI-TORNO EN 3 CAPAS - IES EL CAMINÀS       ");
+        System.out.println("   Versión 3.8 (Capas: Presentación -> Negocio -> Modelo)             ");
         System.out.println("   Fecha de sesión: " + fechaActual);
         System.out.println("======================================================================");
 
@@ -7745,42 +7727,51 @@ public class ControlAccesoQR {
 
 #### 4. Segunda sesión: dojo de entrenamiento y katas de código
 
-##### Kata 1 (Cinturón blanco). Ordena tu proyecto por paquetes en IntelliJ
+*(Redactadas con instrucciones claras, directas y paso a paso).*
 
-En lugar de tener todos tus archivos `.java` sueltos en la misma carpeta `src`, vas a organizarlos en paquetes de verdad:
+##### Kata 1 (Cinturón blanco). Organiza tu proyecto en 3 capas dentro de IntelliJ
+
+En lugar de tener todos tus archivos `.java` sueltos en la raíz de `src`, vas a organizarlos en las **3 capas oficiales**: **Presentación**, **Lógica de Negocio** y **Modelo**:
 
 1. En el panel izquierdo de IntelliJ, haz clic derecho sobre la carpeta **`src`** $\rightarrow$ **New** $\rightarrow$ **Package**.
-2. Crea dos o tres paquetes con nombres en minúscula separados por puntos (por ejemplo: `es.azahartech.tuproyecto.modelo` y `es.azahartech.tuproyecto.app`).
-3. **Mueve cada archivo a su paquete** arrastrándolo con el ratón en IntelliJ (o seleccionando el archivo y pulsando **`F6`**). Verás que IntelliJ añade automáticamente arriba la línea `package ...;` y los `import ...;` necesarios. Organízalo así según tu proyecto:
+2. Crea exactamente estos 3 paquetes:
+   * `es.azahartech.tuproyecto.modelo`
+   * `es.azahartech.tuproyecto.negocio`
+   * `es.azahartech.tuproyecto.presentacion`
+3. **Mueve cada archivo a su capa** arrastrándolo con el ratón en IntelliJ (o seleccionando el archivo y pulsando **`F6`**). Verás que IntelliJ actualiza automáticamente arriba el `package` y los `import`. Organízalo así según tu proyecto:
 
-* **Aventura conversacional:** Mete `Personaje.java`, `Objeto.java` y `Escena.java` dentro del paquete `.modelo` (o deja `Escena` en un paquete `.juego`), y mueve `MiProyecto.java` al paquete `.app`.
-* **Motor de recomendación:** Mete `Item.java`, `Etiqueta.java` y `Usuario.java` dentro del paquete `.modelo` (o deja `Usuario` en `.servicio`), y mueve `MiProyecto.java` al paquete `.app`.
-* **Simulador de físicas 2D:** Mete `Bola.java` y `EntornoFisico.java` dentro del paquete `.modelo`, coloca `Escenario.java` en `.simulacion` (o `.modelo`), y mueve `MiProyecto.java` al paquete `.app`.
-* **Bóveda de contraseñas:** Mete `Credencial.java` y `PoliticaSeguridad.java` dentro del paquete `.modelo` (o `.seguridad`), y mueve `MiProyecto.java` al paquete `.app`.
+* **Aventura conversacional:** Mete `Personaje.java` y `Objeto.java` en `.modelo`; mueve `Escena.java` a `.negocio`; y lleva `MiProyecto.java` a `.presentacion`.
+* **Motor de recomendación:** Mete `Item.java` y `Etiqueta.java` en `.modelo`; mueve `Usuario.java` a `.negocio`; y lleva `MiProyecto.java` a `.presentacion`.
+* **Simulador de físicas 2D:** Mete `Bola.java` y `EntornoFisico.java` en `.modelo`; mueve `Escenario.java` a `.negocio`; y lleva `MiProyecto.java` a `.presentacion`.
+* **Bóveda de contraseñas:** Mete `Credencial.java` en `.modelo`; mueve `PoliticaSeguridad.java` (o tu gestor de bóveda) a `.negocio`; y lleva `MiProyecto.java` a `.presentacion`.
 
-4. Pulsa el botón verde de **Run** sobre `MiProyecto.java` dentro de `.app` y comprueba que todo funciona exactamente igual que antes.
-
----
-
-##### Kata 2 (Cinturón marrón). ¿Para qué sirve realmente poner `public`?
-
-Hasta hoy, como todos tus archivos estaban en la misma carpeta, si olvidabas poner `public` delante de una clase o de un método no pasaba nada. Ahora que tienes varios paquetes, haz esta comprobación:
-
-1. Abre una de tus clases dentro del paquete `.modelo` (por ejemplo, `Personaje`, `Item`, `Bola` o `Credencial`) y **borra la palabra `public`** delante de uno de sus métodos (por ejemplo, delante de `getNombre()` o del constructor).
-2. Vuelve a `MiProyecto.java` (que ahora está en el paquete `.app`) y mira la línea donde llamabas a ese método: **IntelliJ la habrá subrayado en rojo** con el error `'...' is not public in '...'; cannot be accessed from outside package`.
-3. Haz la misma prueba quitando `public` de la línea `public class ...`: verás que en `.app` ni siquiera te deja hacer el `import`.
-4. Vuelve a poner **`public`** para que el programa vuelva a compilar, y escribe un comentario explicando con tus palabras la diferencia entre dejar un método sin nada (solo visible dentro de su carpeta) y ponerlo `public` (visible desde otros paquetes).
+4. Pulsa el botón verde de **Run** sobre `MiProyecto.java` dentro de `.presentacion` y comprueba que todo funciona exactamente igual que antes.
 
 ---
 
-##### Kata 3 (Cinturón negro). Sin `import` dentro de casa y carpetas reales en el disco
+##### Kata 2 (Cinturón marrón). ¿Para qué sirve realmente poner `public` entre capas?
 
-1. **Comprobar que dentro del mismo paquete no hace falta `import`:**  
-   Abre dos clases que hayas dejado juntas dentro de la misma carpeta `.modelo` (por ejemplo, `Escena` usando `Personaje`, o `Usuario` usando `Item`). Fíjate arriba del archivo: **no aparece ningún `import`** entre ellas porque viven en la misma carpeta, mientras que desde `.app` sí necesitas el `import`.
-2. **Ver las carpetas físicas en el ordenador:**  
-   Haz clic derecho sobre tu paquete `.modelo` en el panel izquierdo de IntelliJ $\rightarrow$ **Open In** $\rightarrow$ **Explorer** (en Windows) o **Finder** (en Mac). Comprueba que los puntos del `package` (`es.azahartech.tuproyecto.modelo`) son en realidad **subcarpetas metidas una dentro de otra** en tu disco duro (`es/azahartech/tuproyecto/modelo/`).
-3. **¿Qué pasa si dos paquetes tienen una clase con el mismo nombre?**  
-   Responde brevemente en un comentario de `MiProyecto.java` cómo los paquetes permiten tener clases con el mismo nombre sin que choquen (por ejemplo, `java.util.Date` frente a `java.sql.Date`) usando la ruta completa delante cuando haga falta.
+Ahora que tienes 3 capas separadas en carpetas distintas, haz esta comprobación:
+
+1. Abre una de tus clases dentro de la capa `.modelo` o `.negocio` y **borra la palabra `public`** delante de uno de sus métodos (por ejemplo, delante de `getNombre()` o del constructor).
+2. Vuelve a `MiProyecto.java` (que ahora está en `.presentacion`) y mira la línea donde llamabas a ese método: **IntelliJ la habrá subrayado en rojo** con el error `'...' is not public in '...'; cannot be accessed from outside package`.
+3. Haz la misma prueba quitando `public` de `public class ...`: verás que desde `.presentacion` ni siquiera te deja hacer el `import`.
+4. Vuelve a poner **`public`** para que vuelva a compilar, y escribe un comentario explicando con tus palabras la diferencia entre dejar un método sin nada (solo visible dentro de su misma capa/paquete) y ponerlo `public` (visible desde las demás capas).
+
+---
+
+##### Kata 3 (Cinturón negro). Empaqueta tu capa `.modelo` como librería `.jar` en IntelliJ
+
+1. **Comprueba las carpetas reales en disco:**  
+   Haz clic derecho sobre tu paquete `.modelo` en IntelliJ $\rightarrow$ **Open In** $\rightarrow$ **Explorer** (Windows) o **Finder** (Mac). Comprueba que los puntos del `package` (`es.azahartech.tuproyecto.modelo`) son en realidad subcarpetas físicas encadenadas una dentro de otra.
+2. **Fabricar tu librería `.jar`:**
+   * Ve a **`File` $\rightarrow$ `Project Structure...`** (`Ctrl + Alt + Shift + S`) $\rightarrow$ **Artifacts** $\rightarrow$ pulsa **`+`** $\rightarrow$ **JAR** $\rightarrow$ **Empty**.
+   * Ponle de nombre **`mi-proyecto-modelo`**. En la columna derecha (*Available Elements*), despliega tu módulo compilado, haz clic derecho sobre la carpeta de tu paquete `.modelo` $\rightarrow$ *Put into Output Root*, y pulsa **OK**.
+   * Ve al menú **`Build` $\rightarrow$ `Build Artifacts...`** $\rightarrow$ **Build**. Verás aparecer tu archivo `.jar` dentro de `out/artifacts/.../`.
+3. **Probar tu librería desde otro proyecto nuevo:**
+   * Crea un proyecto Java vacío temporal llamado `PruebaLibreria`.
+   * Entra en **`File` $\rightarrow$ `Project Structure...`** $\rightarrow$ **Libraries** $\rightarrow$ **`+`** $\rightarrow$ **Java**, y selecciona el `.jar` que acabas de fabricar.
+   * En el `Main.java` de ese proyecto vacío, escribe `import es.azahartech.tuproyecto.modelo.*;`, instancia un objeto de tu modelo (por ejemplo `new Personaje(...)`, `new Item(...)`, `new Bola(...)` o `new Credencial(...)`) y ejecútalo. *(Recuerda no subir la carpeta `out/` a GitHub).*
 
 ---
 
