@@ -7729,8 +7729,6 @@ public class ControlAccesoQR {
 
 #### 4. Segunda sesión: dojo de entrenamiento y katas de código
 
-*(Redactadas con instrucciones claras, directas y paso a paso).*
-
 ##### Kata 1 (Cinturón blanco). Organiza tu proyecto en 3 capas dentro de IntelliJ
 
 En lugar de tener todos tus archivos `.java` sueltos en la raíz de `src`, vas a organizarlos en las **3 capas oficiales**: **Presentación**, **Lógica de Negocio** y **Modelo**:
@@ -7742,10 +7740,10 @@ En lugar de tener todos tus archivos `.java` sueltos en la raíz de `src`, vas a
    * `es.azahartech.tuproyecto.presentacion`
 3. **Mueve cada archivo a su capa** arrastrándolo con el ratón en IntelliJ (o seleccionando el archivo y pulsando **`F6`**). Verás que IntelliJ actualiza automáticamente arriba el `package` y los `import`. Organízalo así según tu proyecto:
 
-* **Aventura conversacional:** Mete `Personaje.java` y `Objeto.java` en `.modelo`; mueve `Escena.java` a `.negocio`; y lleva `MiProyecto.java` a `.presentacion`.
-* **Motor de recomendación:** Mete `Item.java` y `Etiqueta.java` en `.modelo`; mueve `Usuario.java` a `.negocio`; y lleva `MiProyecto.java` a `.presentacion`.
-* **Simulador de físicas 2D:** Mete `Bola.java` y `EntornoFisico.java` en `.modelo`; mueve `Escenario.java` a `.negocio`; y lleva `MiProyecto.java` a `.presentacion`.
-* **Bóveda de contraseñas:** Mete `Credencial.java` en `.modelo`; mueve `PoliticaSeguridad.java` (o tu gestor de bóveda) a `.negocio`; y lleva `MiProyecto.java` a `.presentacion`.
+* **Aventura conversacional.** Mete `Personaje.java` y `Objeto.java` en `.modelo`; mueve `Escena.java` a `.negocio`; y lleva `MiProyecto.java` a `.presentacion`.
+* **Motor de recomendación.** Mete `Item.java` y `Etiqueta.java` en `.modelo`; mueve `Usuario.java` a `.negocio`; y lleva `MiProyecto.java` a `.presentacion`.
+* **Simulador de físicas 2D.** Mete `Bola.java` y `EntornoFisico.java` en `.modelo`; mueve `Escenario.java` a `.negocio`; y lleva `MiProyecto.java` a `.presentacion`.
+* **Bóveda de contraseñas.** Mete `Credencial.java` en `.modelo`; mueve `PoliticaSeguridad.java` (o tu gestor de bóveda) a `.negocio`; y lleva `MiProyecto.java` a `.presentacion`.
 
 4. Pulsa el botón verde de **Run** sobre `MiProyecto.java` dentro de `.presentacion` y comprueba que todo funciona exactamente igual que antes.
 
