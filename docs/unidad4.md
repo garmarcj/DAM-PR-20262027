@@ -6877,9 +6877,10 @@ Sin embargo, al abrir el explorador de archivos del proyecto en IntelliJ, **Laia
 > *«Mirad la carpeta `pr/src/` en nuestro proyecto: tenemos todas las clases tiradas en la raíz, mezcladas en el mismo sitio (el llamado "paquete por defecto").*
 >
 > *Hoy son cuatro archivos, pero en los próximos sprints añadiremos gestores de listas, repositorios de ficheros, interfaces gráficas con Swing y pruebas unitarias. Si metemos treinta archivos sueltos en una única carpeta:*
-> 1. * **Cero organización:** Mezclamos clases de interfaz de consola con clases de datos del negocio y dispositivos físicos.*
-> 2. * **Falsa sensación de visibilidad:** Como todos los archivos viven en la misma carpeta, si olvidamos poner `public` delante de un método o clase, Java no se queja. Pero en proyectos reales (y en Maven) el paquete por defecto está desaconsejado.*
-> 3. * **Colisiones de nombres:** No podríamos tener dos clases con el mismo nombre en zonas distintas del proyecto (por ejemplo, nuestro propio `Usuario` frente al `Usuario` de una librería externa).*
+> 
+> 1. * **Cero organización:** Mezclamos clases de interfaz de consola con clases de datos del negocio y dispositivos físicos.*  
+> 2. * **Falsa sensación de visibilidad:** Como todos los archivos viven en la misma carpeta, si olvidamos poner `public` delante de un método o clase, Java no se queja. Pero en proyectos reales (y en Maven) el paquete por defecto está desaconsejado.*  
+> 3. * **Colisiones de nombres:** No podríamos tener dos clases con el mismo nombre en zonas distintas del proyecto (por ejemplo, nuestro propio `Usuario` frente al `Usuario` de una librería externa).*  
 >
 > *Hoy cerramos la Semana 11 organizando el proyecto en **paquetes (`package`)** profesionales, conectando archivos de distintas carpetas con **`import`** y comprobando en vivo por qué el modificador **`public`** se vuelve obligatorio cuando cruzamos fronteras entre paquetes»*.
 
@@ -6903,11 +6904,12 @@ flowchart TD
 ##### A. Convención profesional de nombres (dominio invertido)
 
 Para evitar que dos empresas de software del mundo llamen igual a sus paquetes, Java estandarizó el uso del **nombre de dominio web invertido** en minúsculas y sin espacios:
-* Si nuestra consultora tiene el dominio `azahartech.es` y el cliente es `caminas`, la raíz de paquetes es: **`es.azahartech.caminas`**.
-* Dentro de esa raíz, organizamos por responsabilidad arquitectónica:
-   * `es.azahartech.caminas.modelo`: entidades de datos y reglas del negocio (`Fichaje`, `Campus`).
-   * `es.azahartech.caminas.dispositivos`: hardware y controladores de paso (`Torno`).
-   * `es.azahartech.caminas.app`: punto de entrada con `main` e interfaz de usuario (`ControlAccesoQR`).
+
+* Si nuestra consultora tiene el dominio `azahartech.es` y el cliente es `caminas`, la raíz de paquetes es: **`es.azahartech.caminas`**.  
+* Dentro de esa raíz, organizamos por responsabilidad arquitectónica:  
+   * `es.azahartech.caminas.modelo`: entidades de datos y reglas del negocio (`Fichaje`, `Campus`).  
+   * `es.azahartech.caminas.dispositivos`: hardware y controladores de paso (`Torno`).  
+   * `es.azahartech.caminas.app`: punto de entrada con `main` e interfaz de usuario (`ControlAccesoQR`).  
 
 ##### B. Declaración `package` e importación `import`
 
@@ -6965,9 +6967,10 @@ Otro --> Uso["import es.azahartech...modelo.*;<br/>Usa Fichaje sin ver el códig
 #### 3. Evolución del caso guía a `ControlAccesoQR v3.8` (Arquitectura empaquetada)
 
 Evolucionamos el proyecto de la versión `v3.7` a la **`v3.8`**, organizando las cuatro clases en sus paquetes oficiales:
-1. **`es.azahartech.caminas.modelo`:** Aloja `Fichaje.java` y `Campus.java`.
-2. **`es.azahartech.caminas.dispositivos`:** Aloja `Torno.java`, que importa `Campus` y `Fichaje` desde `.modelo`.
-3. **`es.azahartech.caminas.app`:** Aloja `ControlAccesoQR.java`, que importa `Torno`, `Campus` y `Fichaje` para orquestar la aplicación por consola.
+
+1. **`es.azahartech.caminas.modelo`:** Aloja `Fichaje.java` y `Campus.java`.  
+2. **`es.azahartech.caminas.dispositivos`:** Aloja `Torno.java`, que importa `Campus` y `Fichaje` desde `.modelo`.  
+3. **`es.azahartech.caminas.app`:** Aloja `ControlAccesoQR.java`, que importa `Torno`, `Campus` y `Fichaje` para orquestar la aplicación por consola.  
 
 ##### A. Comparativa de cambios respecto a v3.7 (`diff`)
 
