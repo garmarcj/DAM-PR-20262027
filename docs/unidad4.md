@@ -6878,9 +6878,9 @@ Sin embargo, al abrir el explorador de archivos del proyecto en IntelliJ, **Laia
 >
 > *Hoy son cuatro archivos, pero en los próximos sprints añadiremos gestores de listas, repositorios de ficheros, interfaces gráficas con Swing y pruebas unitarias. Si metemos treinta archivos sueltos en una única carpeta:*
 > 
-> 1. * **Cero organización:** Mezclamos clases de interfaz de consola con clases de datos del negocio y dispositivos físicos.*  
-> 2. * **Falsa sensación de visibilidad:** Como todos los archivos viven en la misma carpeta, si olvidamos poner `public` delante de un método o clase, Java no se queja. Pero en proyectos reales (y en Maven) el paquete por defecto está desaconsejado.*  
-> 3. * **Colisiones de nombres:** No podríamos tener dos clases con el mismo nombre en zonas distintas del proyecto (por ejemplo, nuestro propio `Usuario` frente al `Usuario` de una librería externa).*  
+> * **Cero organización:** Mezclamos clases de interfaz de consola con clases de datos del negocio y dispositivos físicos.    
+> * **Falsa sensación de visibilidad:** Como todos los archivos viven en la misma carpeta, si olvidamos poner `public` delante de un método o clase, Java no se queja. Pero en proyectos reales (y en Maven) el paquete por defecto está desaconsejado.      
+> * **Colisiones de nombres:** No podríamos tener dos clases con el mismo nombre en zonas distintas del proyecto (por ejemplo, nuestro propio `Usuario` frente al `Usuario` de una librería externa).  
 >
 > *Hoy cerramos la Semana 11 organizando el proyecto en **paquetes (`package`)** profesionales, conectando archivos de distintas carpetas con **`import`** y comprobando en vivo por qué el modificador **`public`** se vuelve obligatorio cuando cruzamos fronteras entre paquetes»*.
 
