@@ -4801,7 +4801,6 @@ Comprueba visualmente en la memoria de IntelliJ dónde se guarda una variable `s
 3. **Comprueba que no se borra al soltar los objetos:**  
    Añade después en `main` las líneas `obj1 = null; obj2 = null; obj3 = null;` y pasa por encima de ellas con **`F8`** en el Debug (o imprime después en consola `TuClase.getTotalCreados()`). Comprueba que aunque hayas puesto a `null` los 3 objetos, el contador `static` sigue valiendo **`3`** porque pertenece a la clase, no a los objetos individuales.
 
-
 ---
 
 ### Día 41 - 2 sesiones
@@ -4810,35 +4809,34 @@ Comprueba visualmente en la memoria de IntelliJ dónde se guarda una variable `s
 
 #### 1. Caso guía en AzaharTech
 
-Son las 15:00 h del **martes 24 de noviembre de 2026**. En las oficinas de **AzaharTech** en Castellón de la Plana, el equipo revisa el archivo `ControlAccesoQR.java` de la versión `v3.5`. Aunque `Fichaje.java` ya gestiona su propia secuencia autoincremental `static` y sus validaciones, **Alba Torres** señala un problema evidente en el archivo principal:
+Son las 15:00 h del **martes 24 de noviembre de 2026**. En las oficinas de **AzaharTech** en Castellón de la Plana, el equipo revisa el archivo `ControlAccesoQR.java` de la versión `v3.5`. Aunque `Fichaje.java` ya gestiona su propia secuencia autoincremental `static` y sus validaciones, **Alba Torres** señala un problema evidente en el método `main`:
 
-> *«Equipo, mirad el tamaño que sigue teniendo el método `main` de `ControlAccesoQR.java`: supera las doscientas líneas. Aunque hemos extraído la entidad `Fichaje`, nuestro `main` sigue mezclando dos mundos completamente distintos:*
+> *«Equipo, mirad el tamaño que sigue teniendo `ControlAccesoQR.java`: supera las doscientas líneas. Aunque ayer extrajimos la entidad `Fichaje`, nuestro `main` sigue mezclando dos mundos completamente distintos:*
 > 
 > 1. *Por un lado, **la interfaz de consola** (dibujar el menú, leer texto con `Scanner` y capturar excepciones `try-catch`).*  
-> 2. *Por otro, **el estado físico y la lógica operativa del torno del instituto**: controlar `personasEnCentro`, calcular el aforo disponible, acumular los picos térmicos, recordar `ultimoFichaje` y `penultimoFichaje`, procesar las ráfagas y ejecutar la evacuación.*
->
-> *Si mañana el **IES El Caminàs** nos pide controlar dos tornos independientes con estados separados (el del Vestíbulo Principal y el de Puerta Norte), no podríamos hacerlo sin duplicar de nuevo todas las variables del `main`»*.
+> 2. *Por otro, **el estado físico y las reglas de paso del torno del instituto**: controlar `personasEnCentro`, calcular el aforo disponible, recordar `ultimoFichaje` y `penultimoFichaje`, y validar quién entra o sale»*.  
 
-**Laia Claramunt** y **Pau Ferrer** proponen la solución arquitectónica definitiva:
+**Laia Claramunt** propone abordar la refactorización de manera ordenada y realista, **en dos pasos** (hoy y mañana):
 
-> *«Ha llegado el momento de aplicar la **composición de clases**. Vamos a crear una nueva clase entidad llamada **`Torno.java`** que encapsule el estado físico y las operaciones de un torno real.*
->
-> *Y lo más importante: **un objeto `Torno` contendrá en su interior referencias a objetos `Fichaje` (`ultimoFichaje` y `penultimoFichaje`)**. De este modo, `ControlAccesoQR` quedará limpio como una mera capa de presentación por consola que delega el trabajo real en una instancia de `Torno`, que a su vez fabrica y coordina instancias de `Fichaje`»*.
+> *«No vamos a intentar mover todo el programa de golpe en una sola tarde. Hoy daremos el primer paso de la **composición de clases**:*
+> 
+> *1. Crearemos la clase **`Torno.java`**, que guardará la configuración física del dispositivo (su ID, su ubicación, el aforo máximo, la ocupación actual) y **contendrá en su interior referencias a objetos `Fichaje` (`ultimoFichaje` y `penultimoFichaje`)**.*  
+> *2. Trasladaremos a `Torno.java` únicamente las dos operaciones individuales fundamentales (**`registrarEntrada`** y **`registrarSalida`**), dejando que las ráfagas, la telemetría y la evacuación sigan en `main` hasta la sesión de mañana»*.  
 
 ---
 
-#### 2. Fundamento teórico: composición de objetos y separación de capas
+#### 2. Fundamento teórico: composición de objetos (`tiene-un`)
 
-En Programación Orientada a Objetos, las clases no viven aisladas: colaboran entre sí. Cuando una clase contiene entre sus atributos una referencia a un objeto de otra clase, decimos que existe una relación de **composición** o relación **«tiene-un» (*has-a*)**.
+En Programación Orientada a Objetos, las clases colaboran entre sí. Cuando una clase guarda entre sus atributos privados una referencia a un objeto de otra clase, decimos que existe una relación de **composición** o relación **«tiene-un» (*has-a*)**.
 
 ```mermaid
 classDiagram
     class ControlAccesoQR {
-        <<Capa de Presentación>>
+        <<Interfaz de Consola>>
         +main(args : String[]) void$
     }
     class Torno {
-        <<Capa de Negocio>>
+        <<Lógica de Dispositivo / Contenedora>>
         -idTerminal : int
         -ubicacion : String
         -aforoMaximo : int
@@ -4849,26 +4847,22 @@ classDiagram
         +Torno(idTerminal, ubicacion, aforoMax, personasInit)
         +registrarEntrada(...) Fichaje
         +registrarSalida(nombre) Fichaje
-        +procesarRafaga(cola) int
-        +activarEvacuacion() void
-        +mostrarTelemetria() void
     }
     class Fichaje {
-        <<Capa de Dominio>>
+        <<Entidad de Dominio>>
         -id : int
         -nombre : String
         -autorizado : boolean
         +esMismoSolicitante(otro : Fichaje) boolean
         +toString() String
     }
-    ControlAccesoQR ..> Torno : instancia y delega operaciones
-    Torno o-- Fichaje : compone último y penúltimo (0..1)
-    Torno ..> Fichaje : fabrica y devuelve instancias
+    ControlAccesoQR ..> Torno : crea y delega entrada/salida
+    Torno *-- Fichaje : compone último y penúltimo (0..2)
 ```
 
 ##### A. Objetos compuestos en la memoria dinámica (*Heap*)
 
-Cuando instanciamos `Torno tornoPrincipal = new Torno(...)`, dicho objeto ocupa una región en el *Heap*. A medida que los alumnos pasan por el lector, el objeto `Torno` fabrica objetos `Fichaje` independientes y guarda **las direcciones de memoria** hacia esos `Fichaje` dentro de sus propios atributos privados:
+Cuando instanciamos `Torno tornoPrincipal = new Torno(...)`, dicho objeto ocupa un espacio en el *Heap*. A medida que los alumnos pasan por el lector, el objeto `Torno` fabrica objetos `Fichaje` y guarda **las direcciones de memoria** hacia esos `Fichaje` dentro de sus propios atributos privados:
 
 ```mermaid
 flowchart LR
@@ -4876,7 +4870,7 @@ flowchart LR
         RefTorno["<b>tornoPrincipal</b><br/>(@10a4)"]
     end
 
-    subgraph Heap ["Montículo (Heap): Cadena de Objetos Compuestos"]
+    subgraph Heap ["Montículo (Heap): Objeto Torno conteniendo Fichajes"]
         ObjTorno["<b>Torno @10a4</b><br/>• idTerminal: 101<br/>• ubicacion: 'Vestíbulo'<br/>• personasEnCentro: 1191<br/>• ultimoFichaje ─────────►<br/>• penultimoFichaje ──────►"]
         ObjF2["<b>Fichaje @28f9</b><br/>id = 1044<br/>nombre = 'CARLOS RUIZ'"]
         ObjF1["<b>Fichaje @3c12</b><br/>id = 1043<br/>nombre = 'ANA PEREZ'"]
@@ -4887,34 +4881,32 @@ flowchart LR
     ObjTorno --> ObjF1
 ```
 
-Observa cómo un `Torno` también compone una clase estándar del JDK: `private Random generadorTokens;`, instanciada dentro del propio constructor de `Torno` con `this.generadorTokens = new Random();`.
+Observa cómo un objeto `Torno` también compone en su interior una clase estándar del JDK: `private Random generadorTokens;`, instanciada dentro de su propio constructor.
 
-##### B. Flujo de colaboración entre capas (*Presentación vs. Dominio*)
+##### B. Flujo de colaboración entre `ControlAccesoQR`, `Torno` y `Fichaje`
 
-Separar la entrada/salida de consola de la lógica de negocio permite que las clases entidades puedan reutilizarse mañana en una interfaz gráfica de escritorio o en una aplicación móvil sin reescribir las reglas del negocio:
+Cuando el usuario selecciona la Opción `[1]` en consola, el trabajo se reparte de forma limpia: `ControlAccesoQR` solo pide los datos por teclado, y `Torno` valida las reglas, actualiza el aforo, construye el `Fichaje`, lo guarda en su historial y lo devuelve:
 
 ```mermaid
 sequenceDiagram
     participant Op as Operador (Consola)
-    participant Main as ControlAccesoQR (Presentación)
-    participant Torno as Torno @10a4 (Negocio)
-    participant Fichaje as Fichaje (Entidad)
+    participant Main as ControlAccesoQR (Consola)
+    participant Torno as Torno @10a4
+    participant Fichaje as Fichaje
 
     Op->>Main: Introduce DNI, perfil, temperatura
     Main->>Torno: registrarEntrada(dni, nombre, perfil, temp, ...)
     Torno->>Fichaje: Fichaje.esTemperaturaSegura(temp)
     Torno->>Fichaje: new Fichaje(dni, nombre, ...)
     Fichaje-->>Torno: Devuelve instancia @28f9
-    Torno->>Torno: Actualiza aforo, picos y ultimoFichaje
+    Torno->>Torno: Actualiza personasEnCentro y ultimoFichaje
     Torno-->>Main: Retorna objeto Fichaje @28f9
     Main->>Op: Imprime veredicto y nuevoFichaje.toString()
 ```
 
 ##### C. Protección contra `NullPointerException` en cadena
 
-Al navegar por objetos compuestos (por ejemplo, preguntando al torno por su último fichaje y a este por su nombre: `torno.getUltimoFichaje().getNombre()`), se produce un **encadenamiento de llamadas**. Si el torno aún no ha registrado ningún acceso, `torno.getUltimoFichaje()` devolverá `null`, y encadenar `.getNombre()` sobre `null` provocará una caída inmediata.
-
-La regla defensiva exige comprobar cada eslabón susceptible de ser `null` antes de invocar el siguiente método:
+Al consultar información de un objeto que vive dentro de otro objeto (por ejemplo, `torno.getUltimoFichaje().getNombre()`), debemos asegurarnos de que **ninguno de los dos eslabones sea `null`** antes de usar el punto:
 
 ```java
 if (tornoPrincipal != null && tornoPrincipal.getUltimoFichaje() != null) {
@@ -4924,19 +4916,19 @@ if (tornoPrincipal != null && tornoPrincipal.getUltimoFichaje() != null) {
 
 ---
 
-#### 3. Evolución del caso guía a `ControlAccesoQR v3.6` (Arquitectura en 3 clases)
+#### 3. Evolución del caso guía a `ControlAccesoQR v3.6` (Composición Parte I)
 
-Evolucionamos el proyecto de la versión `v3.5` a la **`v3.6`**, distribuyendo el sistema en **tres archivos Java cooperantes**:
+Evolucionamos la versión `v3.5` a la **`v3.6`** de forma gradual:
 
-1. **`Fichaje.java` (sin cambios respecto a `v3.5`).** la clase sigue funcionando intacta sin saber que ahora es administrada por un `Torno`.  
-2. **`Torno.java` (nueva clase para la capa de negocio).** Encapsula el estado del campus (`personasEnCentro`, `aforoMaximo`), los acumuladores estadísticos, el generador de tokens `Random` y la composición con `ultimoFichaje` y `penultimoFichaje`. Sus métodos `registrarEntrada` y `registrarSalida` **fabrican y retornan objetos `Fichaje`**.  
-3. **`ControlAccesoQR.java` (`v3.6` - para la capa de presentación).** Se reduce drásticamente. Su única misión es mostrar el menú, capturar datos desde `Scanner` y controlarlos con `try-catch` y delegar cada acción en `tornoPrincipal`.
+1. **`Fichaje.java`:** Permanece intacta respecto a `v3.5`.  
+2. **`Torno.java` (Nueva clase):** Encapsula el estado del torno (`idTerminal`, `ubicacion`, `aforoMaximo`, `personasEnCentro`), compone `ultimoFichaje`, `penultimoFichaje` y `generadorTokens`, e implementa los métodos **`registrarEntrada(...)`** y **`registrarSalida(...)`**.  
+3. **`ControlAccesoQR.java` (`v3.6`):** Instancia `Torno tornoPrincipal` y delega en él la Opción `[1]` del menú. Las opciones `[2]` (ráfaga), `[3]` (telemetría) y `[5]` (evacuación) permanecen temporalmente en `main` interactuando con `tornoPrincipal` hasta completar la migración mañana en el Día 42.  
 
 ##### A. Comparativa de cambios respecto a v3.5 (`diff`)
 
 ```diff
 + // =========================================================================
-+ // NUEVO ARCHIVO: pr/src/Torno.java (Clase contenedora y lógica de negocio)
++ // NUEVO ARCHIVO: pr/src/Torno.java (Composición Parte I)
 + // =========================================================================
 + public class Torno {
 +     private int idTerminal;
@@ -4945,102 +4937,60 @@ Evolucionamos el proyecto de la versión `v3.5` a la **`v3.6`**, distribuyendo e
 +     private int personasEnCentro;
 +     private Fichaje ultimoFichaje;    // Composición: Torno tiene-un Fichaje
 +     private Fichaje penultimoFichaje; // Composición: historial inmediato
-+     private Random generadorTokens;   // Composición con API estándar JDK
++     private Random generadorTokens;
 +
 +     public Torno(int idTerminal, String ubicacion, int aforoMaximo, int personasIniciales) { ... }
-+     public Fichaje registrarEntrada(...) { ... }
 +     public Fichaje registrarSalida(String nombre) { ... }
-+     public int procesarRafaga(int personasEnCola) { ... }
-+     public void activarEvacuacion() { ... }
-+     public void mostrarTelemetria() { ... }
-+     public void mostrarAuditoriaFinal() { ... }
++     public Fichaje registrarEntrada(...) { ... }
 + }
 
   // =========================================================================
-  // ARCHIVO: pr/src/ControlAccesoQR.java (v3.6 - Interfaz limpia)
+  // ARCHIVO: pr/src/ControlAccesoQR.java (v3.6)
   // =========================================================================
 - int personasEnCentro = 1190;
 - int aforoDisponible = 10;
 - Fichaje ultimoFichaje = null;
 - Fichaje penultimoFichaje = null;
-- double tempMaximaRegistrada = -1.0; ...
 + Torno tornoPrincipal = new Torno(101, "Vestíbulo Principal", 1200, 1190);
 
   case 1:
--     // [Más de 80 líneas de lógica de validación, contadores y tokens en main]
-+     Fichaje nuevoFichaje = tornoPrincipal.registrarEntrada(dni, nombre, perfil, temp, datosOk, motivoError);
-+     if (nuevoFichaje.esMismoSolicitante(tornoPrincipal.getPenultimoFichaje()) ...) { ... }
-
-  case 2:
--     // [Bucle while de ráfaga en main]
-+     int pendientes = tornoPrincipal.procesarRafaga(personasEnCola);
-
-  case 3:
--     // [Cálculos de ocupación y printf en main]
-+     tornoPrincipal.mostrarTelemetria();
-
-  case 5:
--     // [Bucle while de evacuación en main]
-+     tornoPrincipal.activarEvacuacion();
+-     // [Más de 60 líneas de validación, creación de token y desplazamiento en main]
++     if (sentidoTransito == 'S') {
++         nuevoFichaje = tornoPrincipal.registrarSalida(nombreLimpio);
++     } else {
++         nuevoFichaje = tornoPrincipal.registrarEntrada(dni, nombre, perfil, temp, datosOk, motivoError);
++     }
 ```
 
-##### B. Foco en la novedad: la clase `Torno` componiendo y retornando objetos `Fichaje`
+##### B. Foco en la novedad: los métodos `registrarSalida` y `registrarEntrada` en `Torno`
 
-Observa cómo `Torno` oculta la complejidad de la gestión de memoria y el desplazamiento de referencias, exponiendo una API limpia para el orquestador:
+Observa cómo `Torno` oculta la generación del token y la actualización de sus dos referencias internas `Fichaje`:
 
 ```java
 // -------------------------------------------------------------------------
-// Fragmento de composición y retorno de objetos en pr/src/Torno.java
+// En Torno.java: Composición y fabricación de objetos Fichaje
 // -------------------------------------------------------------------------
-public class Torno {
-    private int idTerminal;
-    private String ubicacion;
-    private int aforoMaximo;
-    private int personasEnCentro;
-    // Composición: referencias a instancias de otra clase propia
-    private Fichaje ultimoFichaje;
-    private Fichaje penultimoFichaje;
-    private Random generadorTokens;
+private void registrarFichajeEnHistorial(Fichaje nuevo) {
+    this.penultimoFichaje = this.ultimoFichaje;
+    this.ultimoFichaje = nuevo;
+}
 
-    public Fichaje registrarEntrada(String dni, String nombre, char perfil,
-                                    double temperatura, boolean datosCorrectos, String motivoError) {
-        this.totalProcesados++;
-        boolean accesoConcedido = false;
-        String motivo = motivoError;
+public Fichaje registrarSalida(String nombre) {
+    boolean salidaAutorizada;
+    String motivoSalida;
 
-        if (!datosCorrectos) {
-            this.totalDenegados++;
-        } else if (!Fichaje.esTemperaturaSegura(temperatura)) {
-            motivo = "Temperatura anómala.";
-            this.totalDenegados++;
-        } else if (this.getAforoDisponible() <= 0) {
-            motivo = "Aforo completo.";
-            this.totalDenegados++;
-        } else if (!Fichaje.esDniValido(dni)) {
-            motivo = "DNI no reglamentario.";
-            this.totalDenegados++;
-        } else if (!Fichaje.esPerfilValido(perfil)) {
-            motivo = "Perfil no catalogado.";
-            this.totalDenegados++;
-        } else {
-            accesoConcedido = true;
-            this.totalAutorizados++;
-            this.personasEnCentro++;
-            this.tempMaxima = Math.max(this.tempMaxima, temperatura);
-            this.tempMinima = Math.min(this.tempMinima, temperatura);
-            this.minutosEstanciaAcumulados += 360;
-            motivo = "Acceso concedido";
-        }
-
-        String token = construirTokenQR(dni, Fichaje.getSiguienteId());
-        Fichaje nuevoFichaje = new Fichaje(dni, nombre, perfil, 'E', temperatura, accesoConcedido, motivo, token);
-
-        // Desplazamiento interno encapsulado dentro de Torno
-        this.penultimoFichaje = this.ultimoFichaje;
-        this.ultimoFichaje = nuevoFichaje;
-
-        return nuevoFichaje;
+    if (this.personasEnCentro > 0) {
+        this.personasEnCentro--;
+        salidaAutorizada = true;
+        motivoSalida = "Salida registrada";
+    } else {
+        salidaAutorizada = false;
+        motivoSalida = "Recinto vacío";
     }
+
+    Fichaje nuevoFichaje = new Fichaje(nombre, 'S', salidaAutorizada, motivoSalida);
+    this.registrarFichajeEnHistorial(nuevoFichaje);
+    return nuevoFichaje;
 }
 ```
 
@@ -5049,7 +4999,7 @@ public class Torno {
 <details>
 <summary><b>🔍 Desplegar archivos completos: Fichaje.java, Torno.java y ControlAccesoQR.java (v3.6)</b></summary>
 
-**Archivo 1: `pr/src/Fichaje.java`** *(Se mantiene íntegro desde `v3.5` gracias al desacoplo modular)*
+**Archivo 1: `pr/src/Fichaje.java`** *(Intacto desde `v3.5`)*
 ```java
 /**
  * ENTIDAD DE DOMINIO: REGISTRO DE FICHAJE EN TORNO
@@ -5107,17 +5057,9 @@ public class Fichaje {
         this("N/D", nombre, '?', sentido, 0.0, autorizado, motivo, "N/D");
     }
 
-    public static int getTotalFichajesCreados() {
-        return totalFichajesCreados;
-    }
-
-    public static int getUltimoIdAsignado() {
-        return ultimoIdAsignado;
-    }
-
-    public static int getSiguienteId() {
-        return ultimoIdAsignado + 1;
-    }
+    public static int getTotalFichajesCreados() { return totalFichajesCreados; }
+    public static int getUltimoIdAsignado() { return ultimoIdAsignado; }
+    public static int getSiguienteId() { return ultimoIdAsignado + 1; }
 
     public static boolean esTemperaturaSegura(double temperatura) {
         return (temperatura >= TEMP_MIN_SEGURA && temperatura <= TEMP_MAX_FIEBRE);
@@ -5237,19 +5179,18 @@ public class Fichaje {
 }
 ```
 
-**Archivo 2: `pr/src/Torno.java`** *(Nueva clase contenedora y lógica de negocio)*
+**Archivo 2: `pr/src/Torno.java`** *(Nueva clase contenedora — Parte I)*
 ```java
 /**
  * ENTIDAD DE NEGOCIO: TORNO DE CONTROL DE ACCESO
  * Cliente: IES El Caminàs (Castellón de la Plana)
  * Consultora: AzaharTech Software Consulting
  *
- * Versión 3.6:
- * Modela un torno físico del campus aplicando composición de clases:
+ * Versión 3.6 (Composición Parte I):
+ * Modela un torno físico del recinto aplicando composición de clases:
  * - Compone referencias a los últimos objetos Fichaje registrados (has-a).
- * - Compone una instancia privada de Random para la emisión de tokens.
- * - Encapsula la gestión de aforo, validación de accesos, ráfagas y evacuación.
- * Mantiene cumplimiento estricto del principio SESE.
+ * - Compone una instancia privada de Random para la generación de tokens.
+ * - Asume la gestión de entradas y salidas individuales (registrarEntrada / registrarSalida).
  *
  * @author Equipo AzaharTech (Alba Torres, Pau Ferrer, Laia Claramunt)
  * @version 3.6 (Noviembre 2026)
@@ -5260,37 +5201,19 @@ import java.util.Random;
 
 public class Torno {
 
-    // -------------------------------------------------------------------------
-    // 1. CONSTANTES DE CONFIGURACIÓN DEL DISPOSITIVO
-    // -------------------------------------------------------------------------
     private static final String PREFIJO_CENTRO = "CAMINAS";
     private static final int BASE_TOKEN_SEGURIDAD = 1000;
     private static final int RANGO_TOKEN_SEGURIDAD = 9000;
-    private static final double FACTOR_PORCENTAJE = 100.0;
 
-    // -------------------------------------------------------------------------
-    // 2. ATRIBUTOS PRIVADOS Y COMPOSICIÓN DE OBJETOS (has-a)
-    // -------------------------------------------------------------------------
     private int idTerminal;
     private String ubicacion;
     private int aforoMaximo;
     private int personasEnCentro;
 
-    private int totalProcesados;
-    private int totalAutorizados;
-    private int totalDenegados;
-
-    private double tempMaxima;
-    private double tempMinima;
-    private int minutosEstanciaAcumulados;
-
+    // Composición: este Torno contiene sus propios objetos
     private Fichaje ultimoFichaje;
     private Fichaje penultimoFichaje;
     private Random generadorTokens;
-
-    // -------------------------------------------------------------------------
-    // 3. CONSTRUCTOR
-    // -------------------------------------------------------------------------
 
     public Torno(int idTerminal, String ubicacion, int aforoMaximo, int personasIniciales) {
         this.idTerminal = Math.max(1, idTerminal);
@@ -5298,41 +5221,33 @@ public class Torno {
         this.aforoMaximo = Math.max(1, aforoMaximo);
         this.personasEnCentro = Math.max(0, Math.min(personasIniciales, this.aforoMaximo));
 
-        this.totalProcesados = 0;
-        this.totalAutorizados = 0;
-        this.totalDenegados = 0;
-
-        this.tempMaxima = -1.0;
-        this.tempMinima = 100.0;
-        this.minutosEstanciaAcumulados = 0;
-
         this.ultimoFichaje = null;
         this.penultimoFichaje = null;
         this.generadorTokens = new Random();
     }
 
-    // -------------------------------------------------------------------------
-    // 4. GETTERS Y MÉTODOS PRIVADOS AUXILIARES
-    // -------------------------------------------------------------------------
+    public int getIdTerminal() { return this.idTerminal; }
+    public String getUbicacion() { return this.ubicacion; }
+    public int getAforoMaximo() { return this.aforoMaximo; }
+    public int getPersonasEnCentro() { return this.personasEnCentro; }
+    public int getAforoDisponible() { return this.aforoMaximo - this.personasEnCentro; }
+    public Fichaje getUltimoFichaje() { return this.ultimoFichaje; }
+    public Fichaje getPenultimoFichaje() { return this.penultimoFichaje; }
 
-    public int getIdTerminal() {
-        return this.idTerminal;
+    /**
+     * Setter transitorio para mantener compatibilidad con los modos de main
+     * que todavía no se han migrado a Torno en la sesión de hoy.
+     */
+    public void setPersonasEnCentro(int personasEnCentro) {
+        this.personasEnCentro = Math.max(0, Math.min(personasEnCentro, this.aforoMaximo));
     }
 
-    public String getUbicacion() {
-        return this.ubicacion;
-    }
-
-    public int getAforoDisponible() {
-        return this.aforoMaximo - this.personasEnCentro;
-    }
-
-    public Fichaje getUltimoFichaje() {
-        return this.ultimoFichaje;
-    }
-
-    public Fichaje getPenultimoFichaje() {
-        return this.penultimoFichaje;
+    /**
+     * Registra un fichaje en el historial reciente desplazando el anterior a penúltimo.
+     */
+    public void registrarFichajeEnHistorial(Fichaje nuevo) {
+        this.penultimoFichaje = this.ultimoFichaje;
+        this.ultimoFichaje = nuevo;
     }
 
     private String construirTokenQR(String dni, int idFichaje) {
@@ -5344,31 +5259,19 @@ public class Torno {
         return token;
     }
 
-    private void registrarFichajeEnHistorial(Fichaje nuevo) {
-        this.penultimoFichaje = this.ultimoFichaje;
-        this.ultimoFichaje = nuevo;
-    }
-
-    // -------------------------------------------------------------------------
-    // 5. OPERACIONES DE NEGOCIO DEL TORNO
-    // -------------------------------------------------------------------------
-
     /**
-     * Procesa un tránsito de salida validando la guardia de subdesbordamiento.
-     * Fabrica, almacena en historial y devuelve el objeto Fichaje resultante.
+     * Procesa una salida aplicando la guardia contra subdesbordamiento (Underflow)
+     * y fabrica el objeto Fichaje correspondiente.
      */
     public Fichaje registrarSalida(String nombre) {
-        this.totalProcesados++;
         boolean salidaAutorizada;
         String motivoSalida;
 
         if (this.personasEnCentro > 0) {
             this.personasEnCentro--;
-            this.totalAutorizados++;
             salidaAutorizada = true;
             motivoSalida = "Salida registrada";
         } else {
-            this.totalDenegados++;
             salidaAutorizada = false;
             motivoSalida = "Recinto vacío";
         }
@@ -5379,36 +5282,27 @@ public class Torno {
     }
 
     /**
-     * Evalúa todas las reglas de acceso de una entrada, actualiza estadísticas y
-     * devuelve el objeto Fichaje creado.
+     * Valida todas las reglas de acceso de una entrada, actualiza la ocupación
+     * si procede y devuelve el objeto Fichaje creado.
      */
     public Fichaje registrarEntrada(String dni, String nombre, char perfil,
                                     double temperatura, boolean datosSintacticamenteOk, String motivoError) {
-        this.totalProcesados++;
         boolean accesoConcedido = false;
         String motivoFinal = motivoError;
 
         if (!datosSintacticamenteOk) {
-            this.totalDenegados++;
+            // Mantiene motivoError recibido
         } else if (!Fichaje.esTemperaturaSegura(temperatura)) {
             motivoFinal = "Temperatura anómala.";
-            this.totalDenegados++;
         } else if (this.getAforoDisponible() <= 0) {
             motivoFinal = "Aforo completo.";
-            this.totalDenegados++;
         } else if (!Fichaje.esDniValido(dni)) {
             motivoFinal = "DNI no reglamentario.";
-            this.totalDenegados++;
         } else if (!Fichaje.esPerfilValido(perfil)) {
             motivoFinal = "Perfil no catalogado.";
-            this.totalDenegados++;
         } else {
             accesoConcedido = true;
-            this.totalAutorizados++;
             this.personasEnCentro++;
-            this.tempMaxima = Math.max(this.tempMaxima, temperatura);
-            this.tempMinima = Math.min(this.tempMinima, temperatura);
-            this.minutosEstanciaAcumulados += 360;
             motivoFinal = "Acceso concedido";
         }
 
@@ -5419,122 +5313,21 @@ public class Torno {
         this.registrarFichajeEnHistorial(nuevoFichaje);
         return nuevoFichaje;
     }
-
-    /**
-     * Procesa una ráfaga de personas en espera bajo el principio SESE.
-     * Devuelve el número de personas que quedaron en cola si se interrumpió el paso.
-     */
-    public int procesarRafaga(int personasEnCola) {
-        boolean vetoJudicialDetectado = false;
-
-        while (personasEnCola > 0 && this.getAforoDisponible() > 0 && !vetoJudicialDetectado) {
-            if (Fichaje.getUltimoIdAsignado() == 1044) {
-                System.out.println(">> [ALERTA JUDICIAL]: Credencial #1044 bloqueada. Suspendiendo cola en cabecera...");
-                vetoJudicialDetectado = true;
-            } else {
-                this.totalProcesados++;
-                this.totalAutorizados++;
-                this.personasEnCentro++;
-                personasEnCola--;
-
-                double tempSimulada = 36.4 + (this.generadorTokens.nextDouble() * 0.5);
-                this.tempMaxima = Math.max(this.tempMaxima, tempSimulada);
-                this.tempMinima = Math.min(this.tempMinima, tempSimulada);
-                this.minutosEstanciaAcumulados += 360;
-
-                Fichaje fRafaga = new Fichaje("N/D", "USUARIO RÁFAGA", 'E', 'E',
-                        tempSimulada, true, "Paso automático en ráfaga", "CAMINAS-BURST");
-                this.registrarFichajeEnHistorial(fRafaga);
-            }
-        }
-        return personasEnCola;
-    }
-
-    /**
-     * Ejecuta el protocolo de vaciado de emergencia en oleadas controladas (SESE).
-     */
-    public void activarEvacuacion() {
-        if (this.personasEnCentro == 0) {
-            System.out.println(">> El campus ya se encuentra completamente vacío.");
-        } else {
-            int loteSalidaSimultanea = 300;
-            int oleada = 1;
-
-            while (this.personasEnCentro > 0) {
-                int evacuadosLote = Math.min(this.personasEnCentro, loteSalidaSimultanea);
-                this.personasEnCentro -= evacuadosLote;
-                System.out.printf("  -> Oleada #%d: Desalojadas %d personas por salidas de emergencia (Ocupantes restantes: %d)%n",
-                        oleada, evacuadosLote, this.personasEnCentro);
-                oleada++;
-            }
-            System.out.println(">> CERTIFICACIÓN DE SEGURIDAD: Recinto 100% desalojado. Aforo íntegro restaurado.");
-        }
-    }
-
-    /**
-     * Imprime las métricas en tiempo real y el historial reciente con guardia contra null.
-     */
-    public void mostrarTelemetria() {
-        double porcentajeOcupacion = ((double) this.personasEnCentro / this.aforoMaximo) * FACTOR_PORCENTAJE;
-        double estanciaMedia = this.totalAutorizados > 0
-                ? ((double) this.minutosEstanciaAcumulados / this.totalAutorizados) : 0.0;
-
-        System.out.printf("TORNO ACTIVO:             #%d (%s)%n", this.idTerminal, this.ubicacion);
-        System.out.printf("OCUPACIÓN ACTUAL:         %d/%d personas (%6.2f %%)%n",
-                this.personasEnCentro, this.aforoMaximo, porcentajeOcupacion);
-        System.out.printf("PLAZAS LIBRES:            %d vacantes disponibles%n", this.getAforoDisponible());
-        System.out.printf("INSTANCIAS FICHAJE (RAM): %d objetos fabricados (Último ID: #%d)%n",
-                Fichaje.getTotalFichajesCreados(), Fichaje.getUltimoIdAsignado());
-        System.out.printf("PICO TÉRMICO MÁXIMO:      %.1f ºC%n", Math.max(0.0, this.tempMaxima));
-        System.out.printf("PICO TÉRMICO MÍNIMO:      %.1f ºC%n", this.tempMinima > 50.0 ? 0.0 : this.tempMinima);
-        System.out.printf("ESTANCIA PROMEDIO:        %.1f minutos (Total acumulado: %d min)%n",
-                estanciaMedia, this.minutosEstanciaAcumulados);
-
-        if (this.ultimoFichaje != null) {
-            System.out.println("ÚLTIMO FICHAJE:           " + this.ultimoFichaje);
-        } else {
-            System.out.println("ÚLTIMO FICHAJE:           (sin registros en esta sesión)");
-        }
-
-        if (this.penultimoFichaje != null) {
-            System.out.println("PENÚLTIMO FICHAJE:        " + this.penultimoFichaje);
-        } else {
-            System.out.println("PENÚLTIMO FICHAJE:        (sin registros en esta sesión)");
-        }
-    }
-
-    /**
-     * Emite la auditoría final consolidada al cerrar la jornada del torno.
-     */
-    public void mostrarAuditoriaFinal() {
-        System.out.println("\n======================================================================");
-        System.out.printf("   AUDITORÍA FINAL · TORNO #%d (%s)%n", this.idTerminal, this.ubicacion);
-        System.out.println("======================================================================");
-        System.out.printf("TOTAL OPERACIONES GESTIONADAS: %d%n", this.totalProcesados);
-        System.out.printf("OBJETOS FICHAJE CREADOS (RAM): %d%n", Fichaje.getTotalFichajesCreados());
-        System.out.printf("ACCESOS AUTORIZADOS (TOTAL):   %d%n", this.totalAutorizados);
-        System.out.printf("ACCESOS DENEGADOS (BLOQUEO):   %d%n", this.totalDenegados);
-        System.out.printf("OCUPACIÓN FINAL REGISTRADA:    %d personas%n", this.personasEnCentro);
-        System.out.println("ESTADO DEL DISPOSITIVO:        Terminal desconectado de forma segura.");
-        System.out.println("======================================================================");
-    }
 }
 ```
 
-**Archivo 3: `pr/src/ControlAccesoQR.java` (v3.6 - Capa de presentación depurada)**
+**Archivo 3: `pr/src/ControlAccesoQR.java`** *(v3.6 — Opción 1 delegada en `Torno`)*
 ```java
 /**
  * SISTEMA DE CONTROL DE ASISTENCIA POR CÓDIGO QR
  * Cliente: IES El Caminàs (Castellón de la Plana)
  * Consultora: AzaharTech Software Consulting
  * 
- * Versión 3.6:
+ * Versión 3.6 (Composición Parte I):
  * Semana 11 (Sprint 4: «Arquitectos de software»).
- * Arquitectura separada en tres clases cooperantes (ControlAccesoQR, Torno, Fichaje):
- * - ControlAccesoQR actúa únicamente como capa de interfaz de consola (UI).
- * - Delega la gestión del campus, las reglas de negocio y el historial de Fichajes
- *   en una instancia compuesta de la clase Torno.
- * Mantiene el cumplimiento estricto del principio SESE y blindaje try-catch.
+ * Introduce la nueva clase Torno delegando en ella el historial de Fichajes y
+ * las operaciones individuales de entrada y salida (Opción 1).
+ * Mantiene temporalmente las ráfagas, telemetría y evacuación en main hasta el Día 42.
  * 
  * @author Equipo AzaharTech (Alba Torres, Pau Ferrer, Laia Claramunt)
  * @version 3.6 (Noviembre 2026)
@@ -5543,26 +5336,51 @@ public class Torno {
  */
 
 import java.util.Scanner;
+import java.util.Random;
 import java.time.LocalDate;
 
 public class ControlAccesoQR {
 
     final static String NOMBRE_CENTRO = "IES El Caminàs (Castellón)";
+    final static double FACTOR_PORCENTAJE = 100.0;
+
     final static int TOTAL_TORNOS_CAMPUS = 3;
     final static int CANALES_POR_TORNO = 4;
 
+    public static double calcularPorcentajeOcupacion(int personas, int aforoTotal) {
+        return ((double) personas / aforoTotal) * FACTOR_PORCENTAJE;
+    }
+
+    public static void imprimirRegistroSiExiste(String etiqueta, Fichaje registro) {
+        if (registro != null) {
+            System.out.println(etiqueta + registro);
+        } else {
+            System.out.println(etiqueta + "(sin registros en esta sesión)");
+        }
+    }
+
     public static void main(String[] args) {
         Scanner teclado = new Scanner(System.in);
+        Random generadorVestibulo = new Random();
         LocalDate fechaActual = LocalDate.now();
 
-        // Instanciación de nuestra clase contenedora de negocio (Composición con Fichaje)
+        // Instanciamos nuestro nuevo objeto contenedor Torno
         Torno tornoPrincipal = new Torno(101, "Vestíbulo Principal", 1200, 1190);
+
+        int totalFichajesProcesados = 0;
+        int totalFichajesAutorizados = 0;
+        int totalFichajesDenegados = 0;
+
+        double tempMaximaRegistrada = -1.0;
+        double tempMinimaRegistrada = 100.0;
+        int minutosEstanciaAcumulados = 0;
+
         boolean sesionActiva = true;
 
         System.out.println("======================================================================");
-        System.out.println("   AZAHARTECH · CONTROL INTEGRAL DE ACCESOS - IES EL CAMINÀS          ");
-        System.out.println("   Versión 3.6 (Sprint 4: Composición Torno -> Fichaje)               ");
-        System.out.println("   Fecha de sesión: " + fechaActual + " | Centro: " + NOMBRE_CENTRO);
+        System.out.println("   AZAHARTECH · CONTROL DE ACCESOS - IES EL CAMINÀS                   ");
+        System.out.println("   Versión 3.6 (Sprint 4: Composición Torno -> Fichaje, Parte I)      ");
+        System.out.println("   Fecha de sesión: " + fechaActual);
         System.out.println("======================================================================");
 
         do {
@@ -5570,8 +5388,8 @@ public class ControlAccesoQR {
             System.out.printf("   PANEL DE OPERACIONES · TORNO #%d (%s)%n",
                     tornoPrincipal.getIdTerminal(), tornoPrincipal.getUbicacion());
             System.out.println("----------------------------------------------------------------------");
-            System.out.println("  [1] Registrar tránsito individual (Entrada / Salida)");
-            System.out.println("  [2] Procesar cola en ráfaga (delegado en Torno)");
+            System.out.println("  [1] Registrar tránsito individual (delegado en Torno)");
+            System.out.println("  [2] Procesar cola en ráfaga (Modo Burst)");
             System.out.println("  [3] Consultar telemetría y últimos fichajes del torno");
             System.out.println("  [4] Diagnóstico perimetral estructurado SESE (3 tornos x 4 canales)");
             System.out.println("  [5] Activar protocolo de evacuación de emergencia");
@@ -5587,6 +5405,8 @@ public class ControlAccesoQR {
 
             switch (opcionMenu) {
                 case 1:
+                    // OPCIÓN 1 DELEGADA EN TORNO (NOVEDAD DÍA 41)
+                    totalFichajesProcesados++;
                     System.out.println("\n--- [MODO 1: TRÁNSITO INDIVIDUAL] ---");
                     System.out.print("Sentido del tránsito (E = Entrada, S = Salida): ");
                     String lineaSentido = teclado.nextLine().trim().toUpperCase();
@@ -5603,8 +5423,10 @@ public class ControlAccesoQR {
                     if (sentidoTransito == 'S') {
                         nuevoFichaje = tornoPrincipal.registrarSalida(nombreLimpio);
                         if (nuevoFichaje.isAutorizado()) {
+                            totalFichajesAutorizados++;
                             System.out.println(">> VEREDICTO: [SALIDA AUTORIZADA] Torno exterior abierto.");
                         } else {
+                            totalFichajesDenegados++;
                             System.err.println(">> ALERTA: Imposible autorizar salida; recinto vacío.");
                         }
                     } else {
@@ -5627,7 +5449,6 @@ public class ControlAccesoQR {
                             motivoError = "Error de formato numérico.";
                         }
 
-                        // Delegamos la validación y creación del Fichaje en el objeto Torno
                         nuevoFichaje = tornoPrincipal.registrarEntrada(dniPersonaLimpio, nombreLimpio,
                                 perfilNormalizado, tempVestibulo, datosSintacticamenteCorrectos, motivoError);
 
@@ -5638,11 +5459,16 @@ public class ControlAccesoQR {
                                 nuevoFichaje.getToken());
 
                         if (nuevoFichaje.isAutorizado()) {
+                            totalFichajesAutorizados++;
+                            tempMaximaRegistrada = Math.max(tempMaximaRegistrada, tempVestibulo);
+                            tempMinimaRegistrada = Math.min(tempMinimaRegistrada, tempVestibulo);
+                            minutosEstanciaAcumulados += 360;
                             System.out.printf("   Zona asignada: %s (Estancia máx: %d min)%n",
                                     nuevoFichaje.obtenerZonaAutorizada(), nuevoFichaje.obtenerEstanciaMaximaMinutos());
+                        } else {
+                            totalFichajesDenegados++;
                         }
 
-                        // Comparación anti-rebote frente al penúltimo registro almacenado en Torno
                         Fichaje previo = tornoPrincipal.getPenultimoFichaje();
                         if (nuevoFichaje.esMismoSolicitante(previo)
                                 && nuevoFichaje.getSentido() == previo.getSentido()) {
@@ -5655,7 +5481,8 @@ public class ControlAccesoQR {
                     break;
 
                 case 2:
-                    System.out.println("\n--- [MODO 2: RÁFAGA CON PARADA ESTRUCTURADA] ---");
+                    // RÁFAGA (Permanece en main hasta la migración del Día 42)
+                    System.out.println("\n--- [MODO 2: RÁFAGA CON INSTANCIACIÓN Y CONTROL STATIC] ---");
                     System.out.print("Personas en cola para esta ráfaga: ");
                     int personasEnCola = 0;
                     try {
@@ -5664,14 +5491,52 @@ public class ControlAccesoQR {
                         personasEnCola = 0;
                     }
 
-                    int restantes = tornoPrincipal.procesarRafaga(personasEnCola);
+                    boolean vetoJudicialDetectado = false;
+
+                    while (personasEnCola > 0 && tornoPrincipal.getAforoDisponible() > 0 && !vetoJudicialDetectado) {
+                        if (Fichaje.getUltimoIdAsignado() == 1044) {
+                            System.out.println(">> [ALERTA JUDICIAL]: Credencial #1044 bloqueada. Suspendiendo cola en cabecera...");
+                            vetoJudicialDetectado = true;
+                        } else {
+                            totalFichajesProcesados++;
+                            totalFichajesAutorizados++;
+                            tornoPrincipal.setPersonasEnCentro(tornoPrincipal.getPersonasEnCentro() + 1);
+                            personasEnCola--;
+
+                            double tempSimulada = 36.4 + (generadorVestibulo.nextDouble() * 0.5);
+                            tempMaximaRegistrada = Math.max(tempMaximaRegistrada, tempSimulada);
+                            tempMinimaRegistrada = Math.min(tempMinimaRegistrada, tempSimulada);
+                            minutosEstanciaAcumulados += 360;
+
+                            Fichaje fRafaga = new Fichaje("N/D", "USUARIO RÁFAGA", 'E', 'E',
+                                    tempSimulada, true, "Paso automático en ráfaga", "CAMINAS-BURST");
+                            tornoPrincipal.registrarFichajeEnHistorial(fRafaga);
+                        }
+                    }
                     System.out.printf(">> Estado tras ráfaga. Plazas disponibles: %d | Restantes en cola: %d%n",
-                            tornoPrincipal.getAforoDisponible(), restantes);
+                            tornoPrincipal.getAforoDisponible(), personasEnCola);
                     break;
 
                 case 3:
+                    // TELEMETRÍA EN VIVO (Permanece en main hasta el Día 42)
                     System.out.println("\n--- [MODO 3: MONITOR DE TELEMETRÍA EN VIVO] ---");
-                    tornoPrincipal.mostrarTelemetria();
+                    int ocupacion = tornoPrincipal.getPersonasEnCentro();
+                    int aforoTotal = tornoPrincipal.getAforoMaximo();
+                    double porcentajeOcupacion = calcularPorcentajeOcupacion(ocupacion, aforoTotal);
+                    double estanciaMedia = totalFichajesAutorizados > 0
+                            ? ((double) minutosEstanciaAcumulados / totalFichajesAutorizados) : 0.0;
+
+                    System.out.printf("OCUPACIÓN ACTUAL:         %d/%d personas (%6.2f %%)%n", ocupacion, aforoTotal, porcentajeOcupacion);
+                    System.out.printf("PLAZAS LIBRES:            %d vacantes disponibles%n", tornoPrincipal.getAforoDisponible());
+                    System.out.printf("INSTANCIAS FICHAJE (RAM): %d objetos fabricados (Último ID: #%d)%n",
+                            Fichaje.getTotalFichajesCreados(), Fichaje.getUltimoIdAsignado());
+                    System.out.printf("PICO TÉRMICO MÁXIMO:      %.1f ºC%n", Math.max(0.0, tempMaximaRegistrada));
+                    System.out.printf("PICO TÉRMICO MÍNIMO:      %.1f ºC%n", tempMinimaRegistrada > 50.0 ? 0.0 : tempMinimaRegistrada);
+                    System.out.printf("ESTANCIA PROMEDIO:        %.1f minutos (Total acumulado: %d min)%n",
+                            estanciaMedia, minutosEstanciaAcumulados);
+
+                    imprimirRegistroSiExiste("ÚLTIMO FICHAJE:           ", tornoPrincipal.getUltimoFichaje());
+                    imprimirRegistroSiExiste("PENÚLTIMO FICHAJE:        ", tornoPrincipal.getPenultimoFichaje());
                     break;
 
                 case 4:
@@ -5706,8 +5571,24 @@ public class ControlAccesoQR {
                     break;
 
                 case 5:
+                    // EVACUACIÓN (Permanece en main hasta el Día 42)
                     System.out.println("\n--- [MODO 5: PROTOCOLO DE EVACUACIÓN DE EMERGENCIA] ---");
-                    tornoPrincipal.activarEvacuacion();
+                    if (tornoPrincipal.getPersonasEnCentro() == 0) {
+                        System.out.println(">> El campus ya se encuentra completamente vacío.");
+                    } else {
+                        int loteSalidaSimultanea = 300;
+                        int oleada = 1;
+
+                        while (tornoPrincipal.getPersonasEnCentro() > 0) {
+                            int restantes = tornoPrincipal.getPersonasEnCentro();
+                            int evacuadosLote = Math.min(restantes, loteSalidaSimultanea);
+                            tornoPrincipal.setPersonasEnCentro(restantes - evacuadosLote);
+                            System.out.printf("  -> Oleada #%d: Desalojadas %d personas por salidas de emergencia (Ocupantes restantes: %d)%n",
+                                    oleada, evacuadosLote, tornoPrincipal.getPersonasEnCentro());
+                            oleada++;
+                        }
+                        System.out.println(">> CERTIFICACIÓN DE SEGURIDAD: Recinto 100% desalojado. Aforo íntegro restaurado.");
+                    }
                     break;
 
                 case 6:
@@ -5722,7 +5603,17 @@ public class ControlAccesoQR {
 
         } while (sesionActiva);
 
-        tornoPrincipal.mostrarAuditoriaFinal();
+        System.out.println("\n======================================================================");
+        System.out.println("          AUDITORÍA FINAL DE LA JORNADA · IES EL CAMINÀS              ");
+        System.out.println("======================================================================");
+        System.out.printf("TOTAL OPERACIONES GESTIONADAS: %d%n", totalFichajesProcesados);
+        System.out.printf("OBJETOS FICHAJE CREADOS (RAM): %d%n", Fichaje.getTotalFichajesCreados());
+        System.out.printf("ACCESOS AUTORIZADOS (TOTAL):   %d%n", totalFichajesAutorizados);
+        System.out.printf("ACCESOS DENEGADOS (BLOQUEO):   %d%n", totalFichajesDenegados);
+        System.out.printf("OCUPACIÓN FINAL REGISTRADA:    %d personas%n", tornoPrincipal.getPersonasEnCentro());
+        System.out.println("ESTADO DEL DISPOSITIVO:        Terminal desconectado de forma segura.");
+        System.out.println("======================================================================");
+
         teclado.close();
     }
 }
@@ -5734,86 +5625,32 @@ public class ControlAccesoQR {
 
 #### 4. Segunda sesión: dojo de entrenamiento y katas de código
 
-En esta sesión práctica, cada estudiante creará una segunda clase entidad o contenedora que colabore mediante **composición** con la entidad diseñada en la Semana 10, reduciendo el tamaño de su archivo principal.
+##### Kata 1 (Cinturón blanco). Crea tu segunda clase y mueve un único método
 
-##### Kata 1 (Cinturón blanco / Nivel base). Composición de clases en proyectos asignados
+Crea un segundo archivo `.java` nuevo dentro de `src/` (sin `main`) para controlar el funcionamiento de tu programa. Esta nueva clase debe guardar **atributos privados que sean objetos** de la clase que creaste la semana pasada, su constructor, *getters* y **un único método principal** que usarás desde `MiProyecto.java`:
 
-Crea un segundo archivo Java en `pr/src/` para modelar la clase contenedora o colaboradora de tu proyecto, haciendo que componga al menos una referencia hacia tu primera clase entidad y delegando las operaciones desde `MiProyecto.java`:
-
-* **Aventura conversacional.** Crea la clase `Escena.java` (con nombre de sala y nivel de dificultad) que componga dos referencias de tipo `Personaje`: el protagonista y el adversario actual de la sala. Implementa en `Escena` un método para resolver un asalto completo entre ambos y muestra la escena usando `toString()`, dejando `MiProyecto.java` únicamente como menú de turnos.
-* **Motor de recomendación.** Crea la clase `Usuario.java` (con identificador de perfil y categoría favorita) que componga referencias al último `Item` evaluado y al `Item` con mejor afinidad detectado hasta el momento. Implementa un método en `Usuario` que reciba un nuevo `Item`, actualice cuál es el mejor recomendado y muestre el resumen del perfil.
-* **Simulador de físicas 2D.** Crea la clase `Escenario.java` (con ancho máximo y altura límite del recinto) que componga una o dos instancias de `Bola`. Traslada al interior de `Escenario` el método que hace avanzar la simulación paso a paso y detecta el rebote de la bola compuesta contra las fronteras del propio escenario.
-* **Bóveda de contraseñas.** Crea la clase `PoliticaSeguridad.java` (con requisitos de longitud mínima y caducidad máxima permitida) que colabore con `Credencial` componiendo la última credencial auditada y la última rechazada. Añade un método en `PoliticaSeguridad` que reciba los datos de entrada, valide, fabrique y devuelva el objeto `Credencial` resultante.
+* **Aventura conversacional.** Crea `Escena.java` (con `nombreSala` y `dificultad`). Dentro, guarda dos atributos privados de tipo `Personaje`: el `heroe` y el `enemigoActual`. Añade su constructor y un método `jugarAsalto()` que haga que ambos se ataquen una ronda. En `MiProyecto.java`, crea la `Escena` y llama a `escena.jugarAsalto()` en la opción de combate.  
+* **Motor de recomendación.** Crea `Usuario.java` (con `nombreUsuario` y `categoriaFavorita`). Dentro, guarda dos atributos privados de tipo `Item`: `ultimoItemEvaluado` y `mejorItem`. Añade su constructor y un método `evaluarItem(Item nuevo)` que guarde el último y, si tiene mejor nota que `mejorItem` (usando `esMejorQue`), actualice `mejorItem`. En `MiProyecto.java`, llama a `usuario.evaluarItem(...)` al valorar un producto.  
+* **Simulador de físicas 2D.** Crea `Escenario.java` (con `anchoMaximo` y `altoMaximo`). Dentro, guarda una `Bola` como atributo privado (`private Bola bolaPrincipal;`). Añade su constructor y un método `avanzarPaso()` que mueva la bola un instante y compruebe si choca contra el ancho o alto del escenario para hacerla rebotar. En `MiProyecto.java`, usa `escenario.avanzarPaso()`.  
+* **Bóveda de contraseñas.** Crea `PoliticaSeguridad.java` (con `longitudMinima` y `diasCaducidadMax`). Dentro, guarda dos atributos privados de tipo `Credencial`: `ultimaAprobada` y `ultimaRechazada`. Añade su constructor y un método `auditarCredencial(...)` que reciba los datos de una clave, compruebe si cumple las normas, fabrique el objeto `Credencial`, lo guarde en el hueco correspondiente y lo devuelva.  
 
 ---
 
-##### Kata 2 (Cinturón marrón / Nivel avanzado). Nulidad en cascada y encadenamiento seguro
+##### Kata 2 (Cinturón marrón). Evita el fallo de `null` cuando una clase está dentro de otra
 
-Cuando una clase contiene a otra, acceder a la información del objeto interno suele hacerse encadenando llamadas (`contenedor.getContenido().getDato()`), lo que multiplica el riesgo de caída en ejecución:
+Cuando una clase guarda otro objeto dentro, al principio ese hueco está vacío (`null`). Haz esta prueba rápida:
 
-1. **Provocar el fallo encadenado:**  
-   Justo después de instanciar tu nueva clase contenedora (antes de añadir o procesar ningún elemento interno), intenta imprimir un dato del objeto contenido encadenando dos *getters* (por ejemplo, `escena.getEnemigo().getNombre()` o `usuario.getMejorItem().getTitulo()`). Observa la `NullPointerException` exacta y la línea que señala la traza.
-2. **Guardia en cascada (*Short-Circuit Guard*):**  
-   Envuelve la llamada en una condición compuesta ordenada de izquierda a derecha que aproveche el cortocircuito del operador `&&`:
-   ```java
-   if (contenedor != null && contenedor.getContenido() != null) {
-       System.out.println(contenedor.getContenido().toString());
-   }
-   ```
-3. **Encapsular el acceso seguro:**  
-   Razona en un comentario por qué suele ser mejor que la propia clase contenedora disponga de un método seguro (como `mostrarTelemetria()` en `Torno`) en lugar de obligar al `main` a encadenar *getters* constantemente.
+1. **Provocar el fallo.** Justo después de crear tu nueva clase contenedora en `main` (antes de llamar a ningún método que guarde cosas dentro), intenta imprimir un dato encadenando dos `get` seguidos (por ejemplo: `usuario.getMejorItem().getTitulo()` o `politica.getUltimaAprobada().getServicio()`).  
+2. Ejecuta el programa y verás que salta el error rojo **`NullPointerException`**, porque el segundo punto intenta leer datos de un hueco que todavía vale `null`.  
+3. **Proteger la llamada.** Rodea esa línea con un `if` ordenado de izquierda a derecha: primero comprueba que el contenedor no sea `null` y luego que el objeto de dentro tampoco sea `null` (`if (usuario != null && usuario.getMejorItem() != null)`).  
 
 ---
 
-##### Kata 3 (Cinturón negro / «Hacker AzaharTech»). Auditoría de capas y árbol de objetos en el Depurador
+##### Kata 3 (Cinturón negro). Mira un objeto dentro de otro en el Debug de IntelliJ
 
-Verifica visualmente la reducción de acoplamiento y la estructura anidada en memoria:
-
-1. **Diagrama de arquitectura en Mermaid:**  
-   Redacta en un comentario o en el `README` de tu carpeta un diagrama `classDiagram` en Mermaid que documente las relaciones reales entre tus tres clases (`MiProyecto`, tu clase contenedora y tu clase entidad), anotando qué clase actúa como capa de presentación y cuáles como capa de negocio.
-2. **Inspección de composición en el *Heap*:**  
-   Coloca un *breakpoint* en `MiProyecto.java` tras ejecutar una operación que haya poblado los objetos compuestos y lanza el depurador (**`Shift + F9`**):
-   * En la pestaña **Variables**, localiza tu objeto contenedor (`Torno@id`, `Escena@id`, `Usuario@id`, `Escenario@id` o `PoliticaSeguridad@id`).
-   * **Despliega el nodo** del objeto contenedor y comprueba cómo en su interior aparecen los atributos que apuntan a las instancias de tu primera entidad con sus propios `@id` independientes en el *Heap*.
-3. **Métrica de adelgazamiento del orquestador:**  
-   Anota en la cabecera Javadoc de tu clase contenedora cuántas líneas tenía tu método `main` antes de introducir la composición y a cuántas se ha reducido tras delegar la lógica de negocio en la nueva clase.
-
-...en lenguaje claro, directo y paso a paso...
-
-#### Kata 1 (Cinturón blanco). Una clase que organiza tus primeros objetos
-
-Crea un segundo archivo `.java` en `pr/src/` (sin método `main`) para representar un lugar, usuario o gestor que **guarde dentro** objetos de la primera clase que creaste en la Semana 10. Después, mueve allí las operaciones para que tu `MiProyecto.java` (`main`) quede mucho más corto y limpio:
-
-* **Aventura conversacional:** Crea `Escena.java` con el nombre de la sala y dos atributos privados de tipo `Personaje`: el `heroe` y el `enemigo`. Añade un constructor, un método `jugarAsalto()` que haga que ambos se ataquen usando sus propios métodos, y `toString()`. En `MiProyecto.java`, crea la escena y deja que el menú simplemente llame a `escena.jugarAsalto()`.
-* **Motor de recomendación:** Crea `Usuario.java` con su nombre de perfil y dos atributos privados de tipo `Item`: `ultimoItem` y `mejorItem` (al empezar ambos valdrán `null`). Añade un método `evaluarItem(Item nuevo)` que guarde el último y compruebe con `esMejorQue(...)` si supera al mejor hasta ahora para actualizarlo. Úsalo desde `MiProyecto.java`.
-* **Simulador de físicas 2D:** Crea `Escenario.java` con los límites de pantalla (`anchoMaximo` y `altoMaximo`) y un atributo privado `Bola bola`. Añade un método `avanzarPaso()` que mueva la bola y haga que rebote si choca contra los bordes del escenario. En `MiProyecto.java`, crea un escenario con su bola dentro y lanza la simulación desde allí.
-* **Bóveda de contraseñas:** Crea `PoliticaSeguridad.java` (con la longitud mínima exigida y los días máximos de caducidad) que guarde dos atributos privados de tipo `Credencial`: `ultimaAprobada` y `ultimaRechazada`. Añade un método que reciba los datos de una cuenta nueva, compruebe si cumple las normas, fabrique la `Credencial`, la guarde donde toque y la devuelva.
-
----
-
-#### Kata 2 (Cinturón marrón). Cuidado con encadenar puntos cuando algo vale `null`
-
-Cuando una clase guarda otro objeto dentro, solemos encadenar varios *getters* seguidos (por ejemplo, `usuario.getMejorItem().getTitulo()`). Haz esta prueba para ver el peligro:
-
-1. **Provocar el fallo a propósito:** En `MiProyecto.java`, justo después de crear tu nueva clase contenedora (cuando todavía no has metido ningún objeto dentro), intenta imprimir un dato de dentro encadenando dos `get...()` seguidos (por ejemplo, `escena.getEnemigo().getNombre()` o `politica.getUltimaAprobada().getServicio()`). Ejecuta y mira cómo salta el error rojo **`NullPointerException`**.
-2. **Protegerlo con un `if` ordenado:** Rodea esa llamada comprobando primero el objeto de fuera y luego el de dentro:
-   ```java
-   if (usuario != null && usuario.getMejorItem() != null) {
-       System.out.println(usuario.getMejorItem().getTitulo());
-   }
-   ```
-   Comprueba que ya no falla (porque si el primer trozo es falso, Java se detiene y no ejecuta el segundo).
-3. **Solución aún mejor:** Escribe un comentario corto explicando por qué es más seguro crear un método dentro de la clase contenedora (como `mostrarResumen()`) en lugar de andar encadenando `.getX().getY()` desde `main`.
-
----
-
-#### Kata 3 (Cinturón negro). Mira un objeto dentro de otro en el Debug de IntelliJ
-
-1. Pon un punto rojo (*breakpoint*) en `MiProyecto.java` después de haber realizado una operación con tu nueva clase (cuando ya tenga un objeto guardado dentro) y ejecuta en **Debug (`Shift + F9`)**.
-2. En la pestaña **Variables** de abajo, busca tu objeto contenedor (`escena`, `usuario`, `escenario` o `politica`) y haz clic en su flechita para **desplegarlo**:
-   * Verás que el objeto contenedor tiene su propio número `@` (por ejemplo, `Escena@1042`).
-   * Al abrirlo, verás dentro los atributos que apuntan a tus primeros objetos con **sus propios números `@` distintos** (por ejemplo, `heroe: Personaje@1089`).
-3. Dibuja en un comentario o en tu documentación un pequeño diagrama **`classDiagram`** en Mermaid mostrando qué clase contiene a cuál en tu proyecto.
+1. **Ver el árbol de objetos en memoria.** Pon un punto rojo (*breakpoint*) en `MiProyecto.java` después de haber usado el método de tu nueva clase y pulsa **Debug (`Shift + F9`)**.  
+2. En la pestaña **Variables**, busca tu objeto contenedor (por ejemplo, `escena@1042` o `usuario@1089`) y haz clic en la flechita para desplegarlo: verás que dentro de sus atributos aparece el otro objeto con su propio número `@id` distinto (por ejemplo, `heroe = Personaje@2051`).  
+3. Dibuja un diagrama `classDiagram` sencillo en Mermaid (en un comentario o en tu `README`) conectando las tres clases actuales de tu proyecto.  
 
 ---
 
@@ -5823,223 +5660,190 @@ Cuando una clase guarda otro objeto dentro, solemos encadenar varios *getters* s
 
 #### 1. Caso guía en AzaharTech
 
-Son las 15:00 h del **miércoles 25 de noviembre de 2026**. En la sede de **AzaharTech** en Castellón de la Plana, el equipo pone a prueba la versión `v3.6` intentando cumplir una nueva exigencia del **IES El Caminàs**: activar simultáneamente **dos tornos físicos** —el Torno `#101` del *Vestíbulo Principal* y el Torno `#102` de la *Puerta Norte de Ciclos*—.
+Son las 15:00 h del **miércoles 25 de noviembre de 2026**. En la sede de **AzaharTech** en Castellón de la Plana, el equipo retoma el trabajo donde lo dejó ayer tras construir la primera parte de `Torno.java` (`v3.6`).
 
-Al probar el diseño de ayer en la pizarra, **Pau Ferrer** descubre un fallo conceptual grave en la arquitectura:
+**Pau Ferrer** muestra el código de `ControlAccesoQR.java` a **Alba Torres** y **Laia Claramunt**:
 
-> *«Mirad lo que ocurre si instanciamos dos objetos `Torno` tal y como diseñamos ayer la clase:*
-> ```java
-> Torno tornoVestibulo = new Torno(101, "Vestíbulo Principal", 1200, 1190);
-> Torno tornoNorte     = new Torno(102, "Puerta Norte Ciclos", 1200, 1190);
-> ```
-> *Como `personasEnCentro` y `aforoMaximo` son atributos de instancia dentro de cada `Torno`, cada torno tiene **su propio contador privado del instituto**. Si entra un estudiante por el Vestíbulo (`1190` $\rightarrow$ `1191`) y cinco minutos después entra otro por la Puerta Norte, ¡la Puerta Norte sigue creyendo que hay `1190` personas dentro! Y si un alumno entra por el Vestíbulo y sale por la Puerta Norte, el aforo queda completamente descuadrado.*
+> *«Ayer conseguimos mover la entrada y salida individual dentro de `Torno`, pero dejemos de engañarnos: nuestro código está todavía a medio camino.*
 >
-> *Además, tampoco podemos volver `static` los atributos de `Torno`, porque si algún día el sistema gestiona dos institutos distintos, mezclaríamos sus datos»*.
-
-**Alba Torres** y **Laia Claramunt** dibujan la solución en la pizarra:
-
-> *«La solución es separar lo que es **propio de cada torno** (su ID, su ubicación y sus dos últimos fichajes locales) de lo que es el **estado compartido del recinto**.*
+> *Mirad las opciones `[2]` (ráfagas), `[3]` (telemetría) y `[5]` (evacuación) en `ControlAccesoQR.main()`: siguen haciendo bucles y cuentas dentro del `main` llamando sin parar a `tornoPrincipal.getPersonasEnCentro()` y forzando cambios desde fuera con aquel setter temporal **`setPersonasEnCentro(...)`**.*
 >
-> *Hoy crearemos una nueva entidad: **`Campus.java`**. Fabricaremos **un único objeto `Campus`** en el Heap para representar al IES El Caminàs, y se lo entregaremos por parámetro al constructor de **ambos** tornos. Así, `tornoVestibulo` y `tornoNorte` serán dos objetos independientes que apuntan y modifican al **mismo objeto `Campus` compartido**»*.
+> *Mientras exista un `setPersonasEnCentro(...)` público, cualquiera desde fuera puede poner `torno.setPersonasEnCentro(9999)` saltándose las reglas del torno. Además, el **IES El Caminàs** necesita gestionar dos edificios independientes: el **Edificio Aulario** (Torno `#101`, 1.200 plazas) y el **Edificio Talleres** (Torno `#102`, 400 plazas)»*.
+
+**Laia Claramunt** marca el objetivo de esta segunda sesión de composición:
+
+> *«Hoy completamos la refactorización de **`Torno.java`**:*
+> 
+> *1. Trasladaremos a `Torno` las operaciones que faltaban (`procesarRafaga`, `mostrarTelemetria`, `activarEvacuacion` y `mostrarAuditoriaFinal`), dejando por fin `ControlAccesoQR.main()` limpio como pura interfaz de consola.*  
+> *2. Eliminaremos los métodos transitorios `setPersonasEnCentro(...)` y `registrarFichajeEnHistorial(...)` público para blindar la encapsulación.*  
+> *3. Instanciaremos **dos objetos `Torno` independientes** (uno para cada edificio) comprobando cómo mantienen sus propios contadores, aforos y objetos `Fichaje` separados en el Heap»*.  
 
 ---
 
-#### 2. Fundamento teórico: agregación compartida e inyección por constructor
+#### 2. Fundamento teórico: consolidación de la encapsulación y múltiples instancias compuestas
 
-Cuando trabajamos con varias clases que colaboran, es fundamental distinguir entre **composición exclusiva** (cuando un objeto fabrica y posee sus propios subobjetos) y **agregación o referencia compartida** (cuando varios objetos reciben y comparten la misma instancia externa).
+##### A. Cierre de puertas traseras: eliminar *setters* transitorios
+
+Mientras las ráfagas y la evacuación vivían en `main`, `Torno` tuvo que abrir una puerta trasera (`setPersonasEnCentro`) para que el `main` pudiera sumar o restar ocupantes. Al trasladar esas operaciones al interior de `Torno`, la clase se vuelve autosuficiente y **cerramos esa puerta trasera**:
+
+```mermaid
+flowchart TD
+    Antes["<b>Día 41 (Transitorio):</b><br/>main calcula ráfagas y llama a<br/>torno.setPersonasEnCentro(...)<br/><i>(Riesgo de alteración externa)</i>"] --> Despues["<b>Día 42 (Encapsulado):</b><br/>setPersonasEnCentro() ELIMINADO.<br/>main solo ordena:<br/>• torno.procesarRafaga(cola)<br/>• torno.activarEvacuacion()"]
+```
 
 ```mermaid
 classDiagram
     class ControlAccesoQR {
-        <<Capa de Presentación>>
+        <<Interfaz de Consola>>
         +main(args : String[]) void$
     }
     class Torno {
-        <<Dispositivo de Acceso>>
+        <<Lógica de Negocio Completa>>
         -idTerminal : int
         -ubicacion : String
-        -operacionesLocales : int
-        -campus : Campus
-        -ultimoFichaje : Fichaje
-        -penultimoFichaje : Fichaje
-        +Torno(id, ubicacion, campus : Campus)
-        +registrarEntrada(...) Fichaje
-        +registrarSalida(nombre) Fichaje
-    }
-    class Campus {
-        <<Estado Global Compartido>>
-        -nombre : String
         -aforoMaximo : int
         -personasEnCentro : int
+        -totalProcesados : int
         -tempMaxima : double
-        -tempMinima : double
-        +getAforoDisponible() int
-        +registrarEntradaExitosa(temp) void
-        +intentarRegistrarSalida() boolean
-        +mostrarEstadoGlobal() void
+        -ultimoFichaje : Fichaje
+        -penultimoFichaje : Fichaje
+        +registrarEntrada(...) Fichaje
+        +registrarSalida(nombre) Fichaje
+        +procesarRafaga(cola) int
+        +activarEvacuacion() void
+        +mostrarTelemetria() void
+        +mostrarAuditoriaFinal() void
     }
     class Fichaje {
-        <<Registro de Tránsito>>
+        <<Entidad de Dominio>>
         -id : int
         -nombre : String
         +toString() String
     }
-
-    ControlAccesoQR ..> Campus : crea 1 instancia única
-    ControlAccesoQR ..> Torno : crea 2 tornos y les inyecta Campus
-    Torno o-- "1" Campus : agregación (compartido)
-    Torno *-- "0..2" Fichaje : composición (propios)
+    ControlAccesoQR ..> Torno : maneja #101 Aulario y #102 Talleres
+    Torno *-- Fichaje : cada torno posee sus propios Fichajes
 ```
 
-*(En notación UML, el **rombo relleno `*--`** indica composición exclusiva; el **rombo hueco `o--`** indica agregación o referencia compartida entre múltiples contenedores).*
+##### B. Dos objetos compuestos independientes en el *Heap*
 
-##### A. Inyección de dependencias por constructor frente a instanciación interna
-
-¿Dónde debe ejecutarse `new Campus(...)`? La respuesta determina por completo el comportamiento de la memoria:
-
-```mermaid
-flowchart TD
-    Duda{"¿Cómo obtiene Torno su objeto Campus?"}
-    
-    Duda -- "<b>Opción A (Incorrecta):</b><br/>this.campus = new Campus(...) dentro de Torno" --> Error["Cada Torno fabrica su propio Campus privado.<br/><b>Resultado:</b> 2 Tornos = 2 Institutos desincronizados."]
-    
-    Duda -- "<b>Opción B (Correcta - Inyección):</b><br/>Torno(int id, String ubi, Campus campus)" --> Acierto["El orquestador crea 1 solo Campus y pasa su referencia.<br/><b>Resultado:</b> 2 Tornos apuntan al MISMO Campus en el Heap."]
-```
-
-A este patrón —entregar a un objeto las dependencias externas que necesita a través de su constructor en lugar de fabricarlas dentro— se le conoce en ingeniería de software como **Inyección de Dependencias (*Dependency Injection*)**.
-
-##### B. Mapa de memoria en el *Heap*: referencias compartidas y privadas
-
-Al arrancar `ControlAccesoQR v3.7`, la memoria dinámica (*Heap*) queda estructurada con total precisión: cada `Torno` tiene sus propios objetos `Fichaje`, pero su atributo `campus` apunta exactamente a la misma dirección de memoria `@c001`:
+Cuando `ControlAccesoQR` fabrica `tornoAulario` y `tornoTalleres` a partir de la misma clase `Torno`, la máquina virtual reserva **dos regiones independientes en el *Heap***. Cada torno mantiene sus propias estadísticas, su propio aforo y sus propias referencias hacia objetos `Fichaje` privados:
 
 ```mermaid
 flowchart LR
-    subgraph Stack ["Pila (Stack de main)"]
-        RefCampus["<b>iesElCaminas</b> (@c001)"]
-        RefT1["<b>tornoVestibulo</b> (@t101)"]
-        RefT2["<b>tornoNorte</b> (@t102)"]
+    subgraph Stack ["Stack de main"]
+        Ref1["<b>tornoAulario</b> (@10a4)"]
+        Ref2["<b>tornoTalleres</b> (@5e21)"]
+        RefAct["<b>tornoActivo</b> (puntero móvil)"]
     end
 
-    subgraph Heap ["Montículo (Heap)"]
-        ObjCampus["<b>Campus @c001</b><br/>nombre: 'IES El Caminàs'<br/>aforoMaximo: 1200<br/>personasEnCentro: 1191"]
+    subgraph Heap ["Montículo (Heap): Instancias compuestas aisladas"]
+        T1["<b>Torno @10a4</b><br/>• Edificio Aulario (1190/1200)<br/>• totalProcesados: 3<br/>• ultimoFichaje ──►"]
+        F1["<b>Fichaje @28f9</b><br/>#1043 ANA PEREZ"]
 
-        ObjT1["<b>Torno @t101</b><br/>idTerminal: 101<br/>ubicacion: 'Vestíbulo'<br/>operacionesLocales: 1<br/>• campus ──►<br/>• ultimoFichaje ──►"]
-
-        ObjT2["<b>Torno @t102</b><br/>idTerminal: 102<br/>ubicacion: 'Puerta Norte'<br/>operacionesLocales: 0<br/>• campus ──►<br/>• ultimoFichaje: null"]
-
-        ObjF1["<b>Fichaje @f043</b><br/>id = 1043<br/>nombre = 'ANA PEREZ'"]
+        T2["<b>Torno @5e21</b><br/>• Edificio Talleres (350/400)<br/>• totalProcesados: 1<br/>• ultimoFichaje ──►"]
+        F2["<b>Fichaje @7c30</b><br/>#1044 LUIS SOLER"]
     end
 
-    RefCampus --> ObjCampus
-    RefT1 --> ObjT1
-    RefT2 --> ObjT2
-    ObjT1 --> ObjCampus
-    ObjT2 --> ObjCampus
-    ObjT1 --> ObjF1
+    Ref1 --> T1
+    Ref2 --> T2
+    RefAct -. "apunta al que elija el menú" .-> T1
+    T1 --> F1
+    T2 --> F2
 ```
 
-##### C. Protección defensiva en el constructor inyectado
-
-Cuando una clase recibe otra entidad por constructor (`Campus campus`), debe protegerse ante una posible referencia nula accidental:
-
-```java
-if (campus == null) {
-    this.campus = new Campus("Recinto por defecto", 1000, 0);
-} else {
-    this.campus = campus;
-}
-```
+Gracias a la referencia móvil `Torno tornoActivo`, el operador de consola puede conmutar en cualquier instante entre el edificio del Aulario y el edificio de Talleres sin duplicar ni una sola línea del menú.
 
 ---
 
-#### 3. Evolución del caso guía a `ControlAccesoQR v3.7` (Multi-torno compartido)
+#### 3. Evolución del caso guía a `ControlAccesoQR v3.7` (Composición Parte II)
 
-Evolucionamos el proyecto de la versión `v3.6` a la **`v3.7`**, articulando **cuatro clases Java cooperantes** en `pr/src/`:
-1. **`Fichaje.java`:** Permanece intacta respecto a `v3.5`.
-2. **`Campus.java` (Nueva entidad compartida):** Centraliza el aforo del instituto (`personasEnCentro`, `aforoMaximo`), los picos térmicos globales, la contabilidad general y la evacuación de emergencia.
-3. **`Torno.java` (Actualizada con agregación):** Recibe un objeto `Campus` en su constructor y delega en él las mutaciones de aforo, conservando de forma privada su ID, su ubicación, su contador de operaciones locales y sus dos últimos `Fichaje`.
-4. **`ControlAccesoQR.java` (`v3.7`):** Crea un único objeto `Campus` y dos instancias de `Torno` (`tornoVestibulo` `#101` y `tornoNorte` `#102`) compartiéndolo, añadiendo la **Opción `[0]`** en el menú para conmutar de torno activo en caliente y comprobar la sincronización instantánea.
+Evolucionamos la versión `v3.6` a la **`v3.7`** completando la migración de `Torno.java`:
+
+1. **`Fichaje.java`:** Permanece intacta respecto a `v3.5`.  
+2. **`Torno.java` (`v3.7`):** Absorbe los contadores de estadísticas (`totalProcesados`, `totalAutorizados`, `totalDenegados`, `tempMaxima`, `tempMinima`, `minutosEstanciaAcumulados`) y los métodos **`procesarRafaga`**, **`activarEvacuacion`**, **`mostrarTelemetria`** y **`mostrarAuditoriaFinal`**. Se elimina el setter `setPersonasEnCentro` y `registrarFichajeEnHistorial` pasa a ser `private`.  
+3. **`ControlAccesoQR.java` (`v3.7`):** Queda totalmente aligerada. Instancia dos edificios independientes (`tornoAulario` `#101` y `tornoTalleres` `#102`) y añade la **Opción `[0]`** en el menú para conmutar de edificio en tiempo real.  
 
 ##### A. Comparativa de cambios respecto a v3.6 (`diff`)
 
 ```diff
-+ // =========================================================================
-+ // NUEVO ARCHIVO: pr/src/Campus.java (Estado compartido del recinto)
-+ // =========================================================================
-+ public class Campus {
-+     private String nombre;
-+     private int aforoMaximo;
-+     private int personasEnCentro;
-+     private double tempMaxima;
-+     private double tempMinima;
-+     // ... métodos registrarEntradaExitosa, intentarRegistrarSalida, activarEvacuacion...
-+ }
+  // =========================================================================
+  // ARCHIVO: pr/src/Torno.java (Composición Parte II)
+  // =========================================================================
++ private int totalProcesados;
++ private int totalAutorizados;
++ private int totalDenegados;
++ private double tempMaxima;
++ private double tempMinima;
++ private int minutosEstanciaAcumulados;
+
+- public void setPersonasEnCentro(int personasEnCentro) { ... } // ELIMINADO: encapsulado 100%
+- public void registrarFichajeEnHistorial(Fichaje nuevo) { ... }
++ private void registrarFichajeEnHistorial(Fichaje nuevo) { ... } // Ahora es interno privado
+
++ public int procesarRafaga(int personasEnCola) { ... }       // Movido desde main
++ public void activarEvacuacion() { ... }                    // Movido desde main
++ public void mostrarTelemetria() { ... }                    // Movido desde main
++ public void mostrarAuditoriaFinal() { ... }                // Movido desde main
 
   // =========================================================================
-  // ARCHIVO: pr/src/Torno.java (Inyección de Campus por constructor)
+  // ARCHIVO: pr/src/ControlAccesoQR.java (v3.7)
   // =========================================================================
-- private int aforoMaximo;
-- private int personasEnCentro;
-+ private Campus campus;             // Referencia compartida (Agregación)
-+ private int operacionesLocales;    // Contador propio de ESTE torno
+- int totalFichajesProcesados = 0; ...                       // Eliminados de main
+- Torno tornoPrincipal = new Torno(101, "Vestíbulo Principal", 1200, 1190);
++ Torno tornoAulario  = new Torno(101, "Edificio Aulario", 1200, 1190);
++ Torno tornoTalleres = new Torno(102, "Edificio Talleres", 400, 350);
++ Torno tornoActivo   = tornoAulario;
 
-- public Torno(int idTerminal, String ubicacion, int aforoMaximo, int personasIniciales)
-+ public Torno(int idTerminal, String ubicacion, Campus campus) {
-+     this.campus = (campus != null) ? campus : new Campus("Recinto General", 1000, 0);
-+     ...
-+ }
-
-  // =========================================================================
-  // ARCHIVO: pr/src/ControlAccesoQR.java (v3.7 - Multi-torno en vivo)
-  // =========================================================================
-+ Campus iesElCaminas = new Campus(NOMBRE_CENTRO, 1200, 1190);
-+ Torno tornoVestibulo = new Torno(101, "Vestíbulo Principal", iesElCaminas);
-+ Torno tornoNorte     = new Torno(102, "Puerta Norte Ciclos", iesElCaminas);
-+ Torno tornoActivo    = tornoVestibulo;
-
-+ System.out.println("  [0] Cambiar de torno activo (#101 Vestíbulo <-> #102 Puerta Norte)");
++ System.out.println("  [0] Conmutar de edificio (#101 Aulario <-> #102 Talleres)");
+  case 2:
+-     // [Bucle while de ráfaga en main...]
++     int restantes = tornoActivo.procesarRafaga(personasEnCola);
+  case 3:
+-     // [Impresión de métricas en main...]
++     tornoActivo.mostrarTelemetria();
+  case 5:
+-     // [Bucle while de evacuación en main...]
++     tornoActivo.activarEvacuacion();
 ```
 
-##### B. Foco en la novedad: `Campus` inyectado y conmutación entre tornos
+##### B. Foco en la novedad: delegación completa y conmutación entre edificios
 
-Observa cómo `Torno` recibe la referencia compartida en su constructor y cómo `ControlAccesoQR` conmuta entre ambas instancias:
+Observa cómo se simplifican las opciones del menú al delegar completamente los bucles de negocio dentro de `Torno`:
 
 ```java
 // -------------------------------------------------------------------------
-// En Torno.java: Inyección de dependencia por constructor
+// En ControlAccesoQR.java (v3.7): Dos edificios independientes en el Heap
 // -------------------------------------------------------------------------
-public Torno(int idTerminal, String ubicacion, Campus campus) {
-    this.idTerminal = Math.max(1, idTerminal);
-    this.ubicacion = (ubicacion == null || ubicacion.isBlank()) ? "Acceso General" : ubicacion.trim();
-    // Guardia defensiva: si se inyecta null, crea un respaldo seguro
-    this.campus = (campus != null) ? campus : new Campus("Campus por defecto", 1000, 0);
-    this.operacionesLocales = 0;
-    this.ultimoFichaje = null;
-    this.penultimoFichaje = null;
-    this.generadorTokens = new Random();
-}
+Torno tornoAulario  = new Torno(101, "Edificio Aulario", 1200, 1190);
+Torno tornoTalleres = new Torno(102, "Edificio Talleres", 400, 350);
+Torno tornoActivo   = tornoAulario; // Empieza operando sobre el Aulario
 
-// -------------------------------------------------------------------------
-// En ControlAccesoQR.java: 1 Campus compartido por 2 Tornos independientes
-// -------------------------------------------------------------------------
-Campus iesElCaminas = new Campus(NOMBRE_CENTRO, 1200, 1190);
-
-Torno tornoVestibulo = new Torno(101, "Vestíbulo Principal", iesElCaminas);
-Torno tornoNorte     = new Torno(102, "Puerta Norte Ciclos", iesElCaminas);
-Torno tornoActivo    = tornoVestibulo; // Puntero al torno actualmente en consola
-
-// En la Opción 0 del menú: conmutación en caliente del puntero activo
+// Dentro del switch del menú:
 case 0:
-    tornoActivo = (tornoActivo == tornoVestibulo) ? tornoNorte : tornoVestibulo;
-    System.out.printf(">> TERMINAL CONMUTADO: Ahora operando desde Torno #%d (%s)%n",
+    tornoActivo = (tornoActivo == tornoAulario) ? tornoTalleres : tornoAulario;
+    System.out.printf(">> TERMINAL CONMUTADO: Ahora operando en #%d (%s)%n",
             tornoActivo.getIdTerminal(), tornoActivo.getUbicacion());
+    break;
+
+case 2:
+    int restantes = tornoActivo.procesarRafaga(personasEnCola);
+    System.out.printf(">> Estado tras ráfaga. Plazas libres: %d | Restantes en cola: %d%n",
+            tornoActivo.getAforoDisponible(), restantes);
+    break;
+
+case 3:
+    tornoActivo.mostrarTelemetria();
+    break;
+
+case 5:
+    tornoActivo.activarEvacuacion();
     break;
 ```
 
 ##### C. Código fuente completo integrado
 
 <details>
-<summary><b>🔍 Desplegar archivos completos: Fichaje.java, Campus.java, Torno.java y ControlAccesoQR.java (v3.7)</b></summary>
+<summary><b>🔍 Desplegar archivos completos: Fichaje.java, Torno.java y ControlAccesoQR.java (v3.7)</b></summary>
 
 **Archivo 1: `pr/src/Fichaje.java`** *(Intacto desde `v3.5`)*
 ```java
@@ -6221,181 +6025,19 @@ public class Fichaje {
 }
 ```
 
-**Archivo 2: `pr/src/Campus.java`** *(Nueva clase entidad compartida en agregación)*
-```java
-/**
- * ENTIDAD DE DOMINIO: ESTADO GLOBAL DEL CAMPUS
- * Cliente: IES El Caminàs (Castellón de la Plana)
- * Consultora: AzaharTech Software Consulting
- *
- * Versión 3.7:
- * Centraliza el estado único compartido por todos los tornos físicos del recinto:
- * - Control de aforo global y prevención de desincronización entre puertas.
- * - Registro agregado de picos térmicos, medias de estancia y total de operaciones.
- * - Ejecución centralizada del protocolo de evacuación de emergencia (SESE).
- *
- * @author Equipo AzaharTech (Alba Torres, Pau Ferrer, Laia Claramunt)
- * @version 3.7 (Noviembre 2026)
- * @since JDK 21 LTS
- */
-public class Campus {
-
-    private static final double FACTOR_PORCENTAJE = 100.0;
-
-    private String nombre;
-    private int aforoMaximo;
-    private int personasEnCentro;
-
-    private int totalProcesados;
-    private int totalAutorizados;
-    private int totalDenegados;
-
-    private double tempMaxima;
-    private double tempMinima;
-    private int minutosEstanciaAcumulados;
-
-    public Campus(String nombre, int aforoMaximo, int personasIniciales) {
-        this.nombre = (nombre == null || nombre.isBlank()) ? "Campus Central" : nombre.trim();
-        this.aforoMaximo = Math.max(1, aforoMaximo);
-        this.personasEnCentro = Math.max(0, Math.min(personasIniciales, this.aforoMaximo));
-
-        this.totalProcesados = 0;
-        this.totalAutorizados = 0;
-        this.totalDenegados = 0;
-
-        this.tempMaxima = -1.0;
-        this.tempMinima = 100.0;
-        this.minutosEstanciaAcumulados = 0;
-    }
-
-    public String getNombre() {
-        return this.nombre;
-    }
-
-    public int getAforoMaximo() {
-        return this.aforoMaximo;
-    }
-
-    public int getPersonasEnCentro() {
-        return this.personasEnCentro;
-    }
-
-    public int getAforoDisponible() {
-        return this.aforoMaximo - this.personasEnCentro;
-    }
-
-    public boolean hayAforoDisponible() {
-        return this.getAforoDisponible() > 0;
-    }
-
-    /**
-     * Registra un intento de tránsito denegado en la contabilidad global del campus.
-     */
-    public void registrarIntentoDenegado() {
-        this.totalProcesados++;
-        this.totalDenegados++;
-    }
-
-    /**
-     * Registra una entrada autorizada incrementando la ocupación compartida y las métricas.
-     */
-    public void registrarEntradaExitosa(double temperatura, int minutosEstancia) {
-        this.totalProcesados++;
-        this.totalAutorizados++;
-        if (this.personasEnCentro < this.aforoMaximo) {
-            this.personasEnCentro++;
-        }
-        this.tempMaxima = Math.max(this.tempMaxima, temperatura);
-        this.tempMinima = Math.min(this.tempMinima, temperatura);
-        this.minutosEstanciaAcumulados += Math.max(0, minutosEstancia);
-    }
-
-    /**
-     * Intenta registrar una salida aplicando la guardia de subdesbordamiento (Underflow Guard).
-     */
-    public boolean intentarRegistrarSalida() {
-        this.totalProcesados++;
-        boolean exito;
-        if (this.personasEnCentro > 0) {
-            this.personasEnCentro--;
-            this.totalAutorizados++;
-            exito = true;
-        } else {
-            this.totalDenegados++;
-            exito = false;
-        }
-        return exito;
-    }
-
-    /**
-     * Ejecuta el protocolo de vaciado de emergencia del recinto completo (SESE).
-     */
-    public void activarEvacuacion() {
-        if (this.personasEnCentro == 0) {
-            System.out.println(">> El campus ya se encuentra completamente vacío.");
-        } else {
-            int loteSalidaSimultanea = 300;
-            int oleada = 1;
-
-            while (this.personasEnCentro > 0) {
-                int evacuadosLote = Math.min(this.personasEnCentro, loteSalidaSimultanea);
-                this.personasEnCentro -= evacuadosLote;
-                System.out.printf("  -> Oleada #%d: Desalojadas %d personas por salidas de emergencia (Ocupantes restantes: %d)%n",
-                        oleada, evacuadosLote, this.personasEnCentro);
-                oleada++;
-            }
-            System.out.println(">> CERTIFICACIÓN DE SEGURIDAD: Recinto 100% desalojado. Aforo íntegro restaurado.");
-        }
-    }
-
-    /**
-     * Muestra el estado sincronizado global del recinto compartido.
-     */
-    public void mostrarEstadoGlobal() {
-        double porcentajeOcupacion = ((double) this.personasEnCentro / this.aforoMaximo) * FACTOR_PORCENTAJE;
-        double estanciaMedia = this.totalAutorizados > 0
-                ? ((double) this.minutosEstanciaAcumulados / this.totalAutorizados) : 0.0;
-
-        System.out.printf("CAMPUS COMPARTIDO:        %s%n", this.nombre);
-        System.out.printf("OCUPACIÓN GLOBAL:         %d/%d personas (%6.2f %%)%n",
-                this.personasEnCentro, this.aforoMaximo, porcentajeOcupacion);
-        System.out.printf("PLAZAS LIBRES:            %d vacantes disponibles%n", this.getAforoDisponible());
-        System.out.printf("INSTANCIAS FICHAJE (RAM): %d objetos fabricados (Último ID: #%d)%n",
-                Fichaje.getTotalFichajesCreados(), Fichaje.getUltimoIdAsignado());
-        System.out.printf("PICO TÉRMICO MÁXIMO:      %.1f ºC%n", Math.max(0.0, this.tempMaxima));
-        System.out.printf("PICO TÉRMICO MÍNIMO:      %.1f ºC%n", this.tempMinima > 50.0 ? 0.0 : this.tempMinima);
-        System.out.printf("ESTANCIA PROMEDIO:        %.1f minutos (Total acumulado: %d min)%n",
-                estanciaMedia, this.minutosEstanciaAcumulados);
-    }
-
-    /**
-     * Emite el informe final consolidado de la jornada para toda la institución.
-     */
-    public void mostrarAuditoriaFinal() {
-        System.out.println("\n======================================================================");
-        System.out.printf("   AUDITORÍA FINAL GLOBAL · %s%n", this.nombre);
-        System.out.println("======================================================================");
-        System.out.printf("TOTAL OPERACIONES EN CAMPUS:   %d%n", this.totalProcesados);
-        System.out.printf("OBJETOS FICHAJE CREADOS (RAM): %d%n", Fichaje.getTotalFichajesCreados());
-        System.out.printf("ACCESOS AUTORIZADOS (TOTAL):   %d%n", this.totalAutorizados);
-        System.out.printf("ACCESOS DENEGADOS (BLOQUEO):   %d%n", this.totalDenegados);
-        System.out.printf("OCUPACIÓN FINAL REGISTRADA:    %d personas%n", this.personasEnCentro);
-    }
-}
-```
-
-**Archivo 3: `pr/src/Torno.java`** *(Actualizado: recibe `Campus` compartido por constructor)*
+**Archivo 2: `pr/src/Torno.java`** *(Composición Parte II — Encapsulación total)*
 ```java
 /**
  * ENTIDAD DE NEGOCIO: TORNO DE CONTROL DE ACCESO
  * Cliente: IES El Caminàs (Castellón de la Plana)
  * Consultora: AzaharTech Software Consulting
  *
- * Versión 3.7:
- * Incorpora Agregación e Inyección de Dependencias por constructor:
- * - Recibe una referencia compartida a Campus en lugar de duplicar el aforo.
- * - Mantiene de forma exclusiva (composición) su historial de últimos Fichajes
- *   y su contador de operaciones locales.
+ * Versión 3.7 (Composición Parte II):
+ * Completa la encapsulación de toda la lógica de negocio del dispositivo:
+ * - Asume ráfagas de cola (procesarRafaga), evacuación (activarEvacuacion),
+ *   telemetría en vivo (mostrarTelemetria) y auditoría final (mostrarAuditoriaFinal).
+ * - Elimina el setter público setPersonasEnCentro para blindar el aforo.
+ * - Soporta múltiples instancias independientes por edificio en el Heap.
  *
  * @author Equipo AzaharTech (Alba Torres, Pau Ferrer, Laia Claramunt)
  * @version 3.7 (Noviembre 2026)
@@ -6409,54 +6051,56 @@ public class Torno {
     private static final String PREFIJO_CENTRO = "CAMINAS";
     private static final int BASE_TOKEN_SEGURIDAD = 1000;
     private static final int RANGO_TOKEN_SEGURIDAD = 9000;
+    private static final double FACTOR_PORCENTAJE = 100.0;
 
-    // Identidad y estado local exclusivo de ESTE torno
     private int idTerminal;
     private String ubicacion;
-    private int operacionesLocales;
+    private int aforoMaximo;
+    private int personasEnCentro;
 
-    // Agregación (referencia compartida entre múltiples tornos)
-    private Campus campus;
+    private int totalProcesados;
+    private int totalAutorizados;
+    private int totalDenegados;
 
-    // Composición (propiedad exclusiva de este torno)
+    private double tempMaxima;
+    private double tempMinima;
+    private int minutosEstanciaAcumulados;
+
+    // Composición exclusiva de este torno
     private Fichaje ultimoFichaje;
     private Fichaje penultimoFichaje;
     private Random generadorTokens;
 
-    public Torno(int idTerminal, String ubicacion, Campus campus) {
+    public Torno(int idTerminal, String ubicacion, int aforoMaximo, int personasIniciales) {
         this.idTerminal = Math.max(1, idTerminal);
         this.ubicacion = (ubicacion == null || ubicacion.isBlank()) ? "Acceso General" : ubicacion.trim();
-        // Protección ante inyección nula
-        this.campus = (campus != null) ? campus : new Campus("Recinto de Respaldo", 1000, 0);
-        this.operacionesLocales = 0;
+        this.aforoMaximo = Math.max(1, aforoMaximo);
+        this.personasEnCentro = Math.max(0, Math.min(personasIniciales, this.aforoMaximo));
+
+        this.totalProcesados = 0;
+        this.totalAutorizados = 0;
+        this.totalDenegados = 0;
+
+        this.tempMaxima = -1.0;
+        this.tempMinima = 100.0;
+        this.minutosEstanciaAcumulados = 0;
 
         this.ultimoFichaje = null;
         this.penultimoFichaje = null;
         this.generadorTokens = new Random();
     }
 
-    public int getIdTerminal() {
-        return this.idTerminal;
-    }
+    public int getIdTerminal() { return this.idTerminal; }
+    public String getUbicacion() { return this.ubicacion; }
+    public int getAforoMaximo() { return this.aforoMaximo; }
+    public int getPersonasEnCentro() { return this.personasEnCentro; }
+    public int getAforoDisponible() { return this.aforoMaximo - this.personasEnCentro; }
+    public Fichaje getUltimoFichaje() { return this.ultimoFichaje; }
+    public Fichaje getPenultimoFichaje() { return this.penultimoFichaje; }
 
-    public String getUbicacion() {
-        return this.ubicacion;
-    }
-
-    public int getOperacionesLocales() {
-        return this.operacionesLocales;
-    }
-
-    public int getAforoDisponibleCampus() {
-        return this.campus.getAforoDisponible();
-    }
-
-    public Fichaje getUltimoFichaje() {
-        return this.ultimoFichaje;
-    }
-
-    public Fichaje getPenultimoFichaje() {
-        return this.penultimoFichaje;
+    private void registrarFichajeEnHistorial(Fichaje nuevo) {
+        this.penultimoFichaje = this.ultimoFichaje;
+        this.ultimoFichaje = nuevo;
     }
 
     private String construirTokenQR(String dni, int idFichaje) {
@@ -6468,15 +6112,21 @@ public class Torno {
         return token;
     }
 
-    private void registrarFichajeEnHistorial(Fichaje nuevo) {
-        this.penultimoFichaje = this.ultimoFichaje;
-        this.ultimoFichaje = nuevo;
-    }
-
     public Fichaje registrarSalida(String nombre) {
-        this.operacionesLocales++;
-        boolean salidaAutorizada = this.campus.intentarRegistrarSalida();
-        String motivoSalida = salidaAutorizada ? "Salida registrada" : "Recinto vacío";
+        this.totalProcesados++;
+        boolean salidaAutorizada;
+        String motivoSalida;
+
+        if (this.personasEnCentro > 0) {
+            this.personasEnCentro--;
+            this.totalAutorizados++;
+            salidaAutorizada = true;
+            motivoSalida = "Salida registrada";
+        } else {
+            this.totalDenegados++;
+            salidaAutorizada = false;
+            motivoSalida = "Recinto vacío";
+        }
 
         Fichaje nuevoFichaje = new Fichaje(nombre, 'S', salidaAutorizada, motivoSalida);
         this.registrarFichajeEnHistorial(nuevoFichaje);
@@ -6485,27 +6135,31 @@ public class Torno {
 
     public Fichaje registrarEntrada(String dni, String nombre, char perfil,
                                     double temperatura, boolean datosSintacticamenteOk, String motivoError) {
-        this.operacionesLocales++;
+        this.totalProcesados++;
         boolean accesoConcedido = false;
         String motivoFinal = motivoError;
 
         if (!datosSintacticamenteOk) {
-            this.campus.registrarIntentoDenegado();
+            this.totalDenegados++;
         } else if (!Fichaje.esTemperaturaSegura(temperatura)) {
             motivoFinal = "Temperatura anómala.";
-            this.campus.registrarIntentoDenegado();
-        } else if (!this.campus.hayAforoDisponible()) {
+            this.totalDenegados++;
+        } else if (this.getAforoDisponible() <= 0) {
             motivoFinal = "Aforo completo.";
-            this.campus.registrarIntentoDenegado();
+            this.totalDenegados++;
         } else if (!Fichaje.esDniValido(dni)) {
             motivoFinal = "DNI no reglamentario.";
-            this.campus.registrarIntentoDenegado();
+            this.totalDenegados++;
         } else if (!Fichaje.esPerfilValido(perfil)) {
             motivoFinal = "Perfil no catalogado.";
-            this.campus.registrarIntentoDenegado();
+            this.totalDenegados++;
         } else {
             accesoConcedido = true;
-            this.campus.registrarEntradaExitosa(temperatura, 360);
+            this.totalAutorizados++;
+            this.personasEnCentro++;
+            this.tempMaxima = Math.max(this.tempMaxima, temperatura);
+            this.tempMinima = Math.min(this.tempMinima, temperatura);
+            this.minutosEstanciaAcumulados += 360;
             motivoFinal = "Acceso concedido";
         }
 
@@ -6517,19 +6171,26 @@ public class Torno {
         return nuevoFichaje;
     }
 
+    /**
+     * Procesa una cola de personas en modo ráfaga bajo el principio SESE.
+     */
     public int procesarRafaga(int personasEnCola) {
         boolean vetoJudicialDetectado = false;
 
-        while (personasEnCola > 0 && this.campus.hayAforoDisponible() && !vetoJudicialDetectado) {
+        while (personasEnCola > 0 && this.getAforoDisponible() > 0 && !vetoJudicialDetectado) {
             if (Fichaje.getUltimoIdAsignado() == 1044) {
                 System.out.println(">> [ALERTA JUDICIAL]: Credencial #1044 bloqueada. Suspendiendo cola en cabecera...");
                 vetoJudicialDetectado = true;
             } else {
-                this.operacionesLocales++;
+                this.totalProcesados++;
+                this.totalAutorizados++;
+                this.personasEnCentro++;
                 personasEnCola--;
 
                 double tempSimulada = 36.4 + (this.generadorTokens.nextDouble() * 0.5);
-                this.campus.registrarEntradaExitosa(tempSimulada, 360);
+                this.tempMaxima = Math.max(this.tempMaxima, tempSimulada);
+                this.tempMinima = Math.min(this.tempMinima, tempSimulada);
+                this.minutosEstanciaAcumulados += 360;
 
                 Fichaje fRafaga = new Fichaje("N/D", "USUARIO RÁFAGA", 'E', 'E',
                         tempSimulada, true, "Paso automático en ráfaga", "CAMINAS-BURST");
@@ -6539,45 +6200,89 @@ public class Torno {
         return personasEnCola;
     }
 
+    /**
+     * Ejecuta el protocolo de vaciado progresivo de emergencia del edificio (SESE).
+     */
     public void activarEvacuacion() {
-        this.campus.activarEvacuacion();
+        if (this.personasEnCentro == 0) {
+            System.out.println(">> El edificio ya se encuentra completamente vacío.");
+        } else {
+            int loteSalidaSimultanea = 300;
+            int oleada = 1;
+
+            while (this.personasEnCentro > 0) {
+                int evacuadosLote = Math.min(this.personasEnCentro, loteSalidaSimultanea);
+                this.personasEnCentro -= evacuadosLote;
+                System.out.printf("  -> Oleada #%d: Desalojadas %d personas por salidas de emergencia (Ocupantes restantes: %d)%n",
+                        oleada, evacuadosLote, this.personasEnCentro);
+                oleada++;
+            }
+            System.out.println(">> CERTIFICACIÓN DE SEGURIDAD: Edificio 100% desalojado. Aforo íntegro restaurado.");
+        }
     }
 
+    /**
+     * Imprime las métricas en tiempo real y el historial reciente con guardia contra null.
+     */
     public void mostrarTelemetria() {
-        System.out.printf("TORNO ACTIVO:             #%d (%s) | Operaciones locales: %d%n",
-                this.idTerminal, this.ubicacion, this.operacionesLocales);
-        this.campus.mostrarEstadoGlobal();
+        double porcentajeOcupacion = ((double) this.personasEnCentro / this.aforoMaximo) * FACTOR_PORCENTAJE;
+        double estanciaMedia = this.totalAutorizados > 0
+                ? ((double) this.minutosEstanciaAcumulados / this.totalAutorizados) : 0.0;
+
+        System.out.printf("EDIFICIO / TORNO:         #%d (%s)%n", this.idTerminal, this.ubicacion);
+        System.out.printf("OCUPACIÓN ACTUAL:         %d/%d personas (%6.2f %%)%n",
+                this.personasEnCentro, this.aforoMaximo, porcentajeOcupacion);
+        System.out.printf("PLAZAS LIBRES:            %d vacantes disponibles%n", this.getAforoDisponible());
+        System.out.printf("OPERACIONES EN EDIFICIO:  %d totales (%d autorizadas, %d denegadas)%n",
+                this.totalProcesados, this.totalAutorizados, this.totalDenegados);
+        System.out.printf("INSTANCIAS FICHAJE (RAM): %d objetos totales en el sistema (Último ID: #%d)%n",
+                Fichaje.getTotalFichajesCreados(), Fichaje.getUltimoIdAsignado());
+        System.out.printf("PICO TÉRMICO MÁXIMO:      %.1f ºC%n", Math.max(0.0, this.tempMaxima));
+        System.out.printf("PICO TÉRMICO MÍNIMO:      %.1f ºC%n", this.tempMinima > 50.0 ? 0.0 : this.tempMinima);
+        System.out.printf("ESTANCIA PROMEDIO:        %.1f minutos (Total acumulado: %d min)%n",
+                estanciaMedia, this.minutosEstanciaAcumulados);
 
         if (this.ultimoFichaje != null) {
             System.out.println("ÚLTIMO EN ESTE TORNO:     " + this.ultimoFichaje);
         } else {
-            System.out.println("ÚLTIMO EN ESTE TORNO:     (sin registros en este terminal)");
+            System.out.println("ÚLTIMO EN ESTE TORNO:     (sin registros en este edificio)");
         }
 
         if (this.penultimoFichaje != null) {
             System.out.println("PENÚLTIMO EN ESTE TORNO:  " + this.penultimoFichaje);
         } else {
-            System.out.println("PENÚLTIMO EN ESTE TORNO:  (sin registros en este terminal)");
+            System.out.println("PENÚLTIMO EN ESTE TORNO:  (sin registros en este edificio)");
         }
+    }
+
+    /**
+     * Emite la auditoría final consolidada al cerrar la jornada del edificio.
+     */
+    public void mostrarAuditoriaFinal() {
+        System.out.println("\n----------------------------------------------------------------------");
+        System.out.printf("   AUDITORÍA FINAL · TORNO #%d (%s)%n", this.idTerminal, this.ubicacion);
+        System.out.println("----------------------------------------------------------------------");
+        System.out.printf("TOTAL OPERACIONES:        %d%n", this.totalProcesados);
+        System.out.printf("ACCESOS AUTORIZADOS:      %d%n", this.totalAutorizados);
+        System.out.printf("ACCESOS DENEGADOS:        %d%n", this.totalDenegados);
+        System.out.printf("OCUPACIÓN FINAL:          %d/%d personas%n", this.personasEnCentro, this.aforoMaximo);
     }
 }
 ```
 
-**Archivo 4: `pr/src/ControlAccesoQR.java` (v3.7 - Orquestador multi-torno)**
+**Archivo 3: `pr/src/ControlAccesoQR.java`** *(v3.7 — Interfaz limpia con 2 edificios independientes)*
 ```java
 /**
  * SISTEMA DE CONTROL DE ASISTENCIA POR CÓDIGO QR
  * Cliente: IES El Caminàs (Castellón de la Plana)
  * Consultora: AzaharTech Software Consulting
  * 
- * Versión 3.7:
+ * Versión 3.7 (Composición Parte II):
  * Semana 11 (Sprint 4: «Arquitectos de software»).
- * Implementa Agregación e Inyección de Dependencias con múltiples instancias:
- * - Crea 1 única instancia compartida de Campus (iesElCaminas).
- * - Crea 2 instancias independientes de Torno (#101 Vestíbulo y #102 Puerta Norte)
- *   inyectándoles la misma referencia al objeto Campus.
- * - Incorpora la Opción [0] para conmutar de terminal activo en tiempo real.
- * Mantiene el cumplimiento estricto del principio SESE y blindaje try-catch.
+ * Consola completamente aligerada actuando únicamente como capa de interfaz:
+ * - Instancia dos objetos Torno independientes (Edificio Aulario y Edificio Talleres).
+ * - Permite conmutar entre edificios con la Opción [0].
+ * - Delega ráfagas, telemetría, evacuación y auditoría dentro de Torno.
  * 
  * @author Equipo AzaharTech (Alba Torres, Pau Ferrer, Laia Claramunt)
  * @version 3.7 (Noviembre 2026)
@@ -6598,21 +6303,17 @@ public class ControlAccesoQR {
         Scanner teclado = new Scanner(System.in);
         LocalDate fechaActual = LocalDate.now();
 
-        // 1. ÚNICO objeto Campus compartido en el Heap
-        Campus iesElCaminas = new Campus(NOMBRE_CENTRO, 1200, 1190);
+        // Dos instancias compuestas independientes en el Heap (Edificio Aulario y Talleres)
+        Torno tornoAulario = new Torno(101, "Edificio Aulario", 1200, 1190);
+        Torno tornoTalleres = new Torno(102, "Edificio Talleres", 400, 350);
 
-        // 2. DOS objetos Torno independientes inyectados con el MISMO Campus (Agregación)
-        Torno tornoVestibulo = new Torno(101, "Vestíbulo Principal", iesElCaminas);
-        Torno tornoNorte = new Torno(102, "Puerta Norte Ciclos", iesElCaminas);
-
-        // Referencia móvil hacia el terminal con el que opera el conserje
-        Torno tornoActivo = tornoVestibulo;
+        Torno tornoActivo = tornoAulario;
         boolean sesionActiva = true;
 
         System.out.println("======================================================================");
-        System.out.println("   AZAHARTECH · CONTROL MULTI-TORNO SINCRONIZADO - IES EL CAMINÀS     ");
-        System.out.println("   Versión 3.7 (Sprint 4: Agregación Campus <- Tornos #101 y #102)    ");
-        System.out.println("   Fecha de sesión: " + fechaActual);
+        System.out.println("   AZAHARTECH · CONTROL MULTI-EDIFICIO - IES EL CAMINÀS               ");
+        System.out.println("   Versión 3.7 (Sprint 4: Composición Parte II y Múltiples Tornos)    ");
+        System.out.println("   Fecha de sesión: " + fechaActual + " | Centro: " + NOMBRE_CENTRO);
         System.out.println("======================================================================");
 
         do {
@@ -6620,12 +6321,12 @@ public class ControlAccesoQR {
             System.out.printf("   PANEL DE OPERACIONES · TORNO ACTIVO: #%d (%s)%n",
                     tornoActivo.getIdTerminal(), tornoActivo.getUbicacion());
             System.out.println("----------------------------------------------------------------------");
-            System.out.println("  [0] Conmutar de torno activo (#101 Vestíbulo <-> #102 Puerta Norte)");
+            System.out.println("  [0] Conmutar de edificio (#101 Aulario <-> #102 Talleres)");
             System.out.println("  [1] Registrar tránsito individual (Entrada / Salida)");
-            System.out.println("  [2] Procesar cola en ráfaga en el torno activo");
-            System.out.println("  [3] Consultar telemetría del torno y ocupación sincronizada del campus");
+            System.out.println("  [2] Procesar cola en ráfaga (delegado en Torno)");
+            System.out.println("  [3] Consultar telemetría y últimos fichajes del edificio");
             System.out.println("  [4] Diagnóstico perimetral estructurado SESE (3 tornos x 4 canales)");
-            System.out.println("  [5] Activar protocolo de evacuación de emergencia");
+            System.out.println("  [5] Activar protocolo de evacuación de emergencia del edificio");
             System.out.println("  [6] Cerrar jornada y apagar sistema");
             System.out.print("Seleccione una operación (0-6): ");
 
@@ -6638,13 +6339,14 @@ public class ControlAccesoQR {
 
             switch (opcionMenu) {
                 case 0:
-                    tornoActivo = (tornoActivo == tornoVestibulo) ? tornoNorte : tornoVestibulo;
-                    System.out.printf(">> TERMINAL CONMUTADO: Operando ahora desde Torno #%d (%s)%n",
+                    tornoActivo = (tornoActivo == tornoAulario) ? tornoTalleres : tornoAulario;
+                    System.out.printf(">> TERMINAL CONMUTADO: Operando ahora en #%d (%s)%n",
                             tornoActivo.getIdTerminal(), tornoActivo.getUbicacion());
                     break;
 
                 case 1:
-                    System.out.printf("%n--- [MODO 1: TRÁNSITO INDIVIDUAL EN TORNO #%d] ---%n", tornoActivo.getIdTerminal());
+                    System.out.printf("%n--- [MODO 1: TRÁNSITO INDIVIDUAL EN #%d (%s)] ---%n",
+                            tornoActivo.getIdTerminal(), tornoActivo.getUbicacion());
                     System.out.print("Sentido del tránsito (E = Entrada, S = Salida): ");
                     String lineaSentido = teclado.nextLine().trim().toUpperCase();
                     char sentidoTransito = lineaSentido.isEmpty() ? 'E' : lineaSentido.charAt(0);
@@ -6662,7 +6364,7 @@ public class ControlAccesoQR {
                         if (nuevoFichaje.isAutorizado()) {
                             System.out.println(">> VEREDICTO: [SALIDA AUTORIZADA] Torno exterior abierto.");
                         } else {
-                            System.err.println(">> ALERTA: Imposible autorizar salida; recinto vacío.");
+                            System.err.println(">> ALERTA: Imposible autorizar salida; edificio vacío.");
                         }
                     } else {
                         double tempVestibulo = 0.0;
@@ -6702,7 +6404,7 @@ public class ControlAccesoQR {
                         if (nuevoFichaje.esMismoSolicitante(previo)
                                 && nuevoFichaje.getSentido() == previo.getSentido()) {
                             System.out.println(">> AVISO ANTI-REBOTE: El DNI " + nuevoFichaje.getDni()
-                                    + " coincide con el tránsito anterior de este mismo torno.");
+                                    + " coincide con el tránsito anterior de este edificio.");
                         }
                     }
 
@@ -6710,7 +6412,8 @@ public class ControlAccesoQR {
                     break;
 
                 case 2:
-                    System.out.printf("%n--- [MODO 2: RÁFAGA EN TORNO #%d] ---%n", tornoActivo.getIdTerminal());
+                    System.out.printf("%n--- [MODO 2: RÁFAGA EN #%d (%s)] ---%n",
+                            tornoActivo.getIdTerminal(), tornoActivo.getUbicacion());
                     System.out.print("Personas en cola para esta ráfaga: ");
                     int personasEnCola = 0;
                     try {
@@ -6720,12 +6423,12 @@ public class ControlAccesoQR {
                     }
 
                     int restantes = tornoActivo.procesarRafaga(personasEnCola);
-                    System.out.printf(">> Estado tras ráfaga. Plazas disponibles en campus: %d | Restantes en cola: %d%n",
-                            tornoActivo.getAforoDisponibleCampus(), restantes);
+                    System.out.printf(">> Estado tras ráfaga. Plazas disponibles: %d | Restantes en cola: %d%n",
+                            tornoActivo.getAforoDisponible(), restantes);
                     break;
 
                 case 3:
-                    System.out.println("\n--- [MODO 3: MONITOR DE TELEMETRÍA SINCRONIZADA] ---");
+                    System.out.println("\n--- [MODO 3: MONITOR DE TELEMETRÍA EN VIVO] ---");
                     tornoActivo.mostrarTelemetria();
                     break;
 
@@ -6777,10 +6480,12 @@ public class ControlAccesoQR {
 
         } while (sesionActiva);
 
-        iesElCaminas.mostrarAuditoriaFinal();
-        System.out.printf("DESGLOSE TORNO #101 (Vestíbulo): %d operaciones procesadas%n", tornoVestibulo.getOperacionesLocales());
-        System.out.printf("DESGLOSE TORNO #102 (Norte):     %d operaciones procesadas%n", tornoNorte.getOperacionesLocales());
-        System.out.println("ESTADO DEL DISPOSITIVO:          Sistema multi-torno desconectado.");
+        System.out.println("\n======================================================================");
+        System.out.println("          AUDITORÍA FINAL CONSOLIDADA · IES EL CAMINÀS                ");
+        System.out.println("======================================================================");
+        System.out.printf("OBJETOS FICHAJE TOTALES (RAM): %d%n", Fichaje.getTotalFichajesCreados());
+        tornoAulario.mostrarAuditoriaFinal();
+        tornoTalleres.mostrarAuditoriaFinal();
         System.out.println("======================================================================");
 
         teclado.close();
@@ -6794,74 +6499,35 @@ public class ControlAccesoQR {
 
 #### 4. Segunda sesión: dojo de entrenamiento y katas de código
 
-En esta sesión práctica, cada estudiante implementará relaciones de agregación compartida inyectando objetos comunes a través del constructor en múltiples instancias de su proyecto.
+*(Redactadas con instrucciones claras, directas y paso a paso).*
 
-##### Kata 1 (Cinturón blanco / Nivel base). Objetos compartidos e inyección en proyectos asignados
+##### Kata 1 (Cinturón blanco). Termina de limpiar `main` y prueba dos instancias independientes
 
-Crea una tercera clase entidad (o utiliza la tercera clase definida para tu proyecto) que actúe como **recurso compartido** inyectado por constructor entre dos instancias distintas desde `MiProyecto.java`:
+Termina de mover a tu clase de negocio (`Escena`, `Usuario`, `Escenario` o `PoliticaSeguridad`) los bucles, cálculos de resumen y métodos de impresión que aún te quedaban en `MiProyecto.java`. Después, crea **dos objetos distintos** de esa clase en `main` y comprueba que funcionan de forma independiente sin mezclar datos:
 
-* **Aventura conversacional.** Crea la clase `Objeto.java` (por ejemplo, un botiquín grupal o una reliquia mágica con un número de cargas disponibles) o comparte un único `Personaje` héroe entre dos `Escena` consecutivas (Sala 1 y Sala 2). Demuestra que cuando el héroe pierde vida en la primera escena, al pasar a la segunda escena conserva exactamente la salud reducida porque ambas escenas apuntan a la misma instancia del protagonista.
-* **Motor de recomendación.** Crea la clase `Etiqueta.java` (con nombre de etiqueta y un multiplicador global de tendencia) e inyecta **una única instancia** de esa etiqueta compartida dentro de dos objetos `Usuario` distintos. Demuestra que cuando se actualiza la tendencia de la etiqueta compartida, ambos usuarios ven reflejado al instante el nuevo valor al evaluar un ítem.
-* **Simulador de físicas 2D.** Crea una clase `EntornoFisico.java` (o segundo `Escenario` que comparta una instancia común de parámetros gravitatorios y coeficiente de rozamiento). Instancia dos objetos `Bola` o dos escenarios con la misma referencia de entorno inyectada y comprueba que modificar la gravedad del entorno compartido altera simultáneamente los cálculos cinemáticos de ambos móviles.
-* **Bóveda de contraseñas.** Crea dos gestores o bóvedas independientes (por ejemplo, `bovedaPersonal` y `bovedaCorporativa`, o dos `Credencial`) que reciban por constructor **una misma instancia compartida** de `PoliticaSeguridad.java`. Demuestra que endurecer la longitud mínima requerida en la política compartida afecta automáticamente a las validaciones de ambas bóvedas.
-
----
-
-##### Kata 2 (Cinturón marrón / Nivel avanzado). Composición exclusiva frente a inyección compartida
-
-Comprueba en tu código la diferencia crítica entre fabricar con `new` dentro del constructor y recibir el objeto por parámetro:
-
-1. **El experimento del aislamiento:**  
-   Modifica temporalmente el constructor de tu clase contenedora para que haga `this.recurso = new Recurso(...);` internamente en lugar de usar el parámetro recibido. Ejecuta tu programa realizando cambios desde la primera instancia y observa que la segunda instancia **permanece completamente ajena** a los cambios porque cada una posee su propio objeto aislado en el *Heap*.
-2. **Restauración de la inyección:**  
-   Vuelve a asignar el parámetro recibido (`this.recurso = recurso;`) incluyendo una guardia contra `null`, y documenta en un comentario cuándo conviene cada patrón (composición exclusiva para objetos privados como `Random` o historiales locales; agregación compartida para estados globales como `Campus` o `PoliticaSeguridad`).
+* **Aventura conversacional:** Termina de pasar los contadores de combate e informe final dentro de `Escena.java` (y si lo deseas, añade la clase `Objeto` como recompensa o botiquín). En `MiProyecto.java`, crea `sala1` y `sala2` con enemigos distintos, juega un par de turnos en cada sala y comprueba que sus resultados son independientes.
+* **Motor de recomendación:** Termina de mover las medias y totales de evaluaciones dentro de `Usuario.java` (y si lo deseas, añade la clase `Etiqueta` para clasificar el gusto del usuario). En `MiProyecto.java`, crea `usuario1` y `usuario2`, evalúa distintos ítems en cada uno y comprueba que cada usuario guarda su propia mejor recomendación.
+* **Simulador de físicas 2D:** Termina de pasar el bucle de varios pasos de simulación y el resumen final dentro de `Escenario.java`. En `MiProyecto.java`, crea `escenarioPequeno` (por ejemplo, 100×100) y `escenarioGrande` (800×600) con bolas distintas, ejecuta varios pasos en ambos y comprueba que rebotan a su ritmo sin interferirse.
+* **Bóveda de contraseñas:** Termina de mover los contadores de claves aprobadas/rechazadas y el informe de auditoría dentro de `PoliticaSeguridad.java`. En `MiProyecto.java`, crea `bovedaPersonal` (mínimo 8 caracteres) y `bovedaEmpresa` (mínimo 14 caracteres), prueba una misma clave de 10 caracteres en ambas y comprueba que una la aprueba y la otra la rechaza sin pisarse.
 
 ---
 
-##### Kata 3 (Cinturón negro / «Hacker AzaharTech»). Auditoría de `@id` compartidos en el *Heap* con el Depurador de IntelliJ
+##### Kata 2 (Cinturón marrón). Cierra las puertas traseras de tu clase contenedora
 
-Demuestra visualmente en memoria el modelo de agregación compartida sin necesidad de herramientas externas:
+Ahora que tu clase de negocio ya hace todas las operaciones por sí misma, revisa si ayer dejaste algún método temporal que permitía cambiar datos desde fuera sin control:
 
-1. **Instrumentación del punto de ruptura:**  
-   Coloca un *breakpoint* en `MiProyecto.java` justo después de haber instanciado tus dos objetos colaboradores apuntando al objeto compartido (por ejemplo, tras crear `tornoVestibulo` y `tornoNorte` o tus dos `Escena`/`Usuario`/`Credencial`).
-2. **Comparativa de identificadores `@id`:**  
-   Lanza el programa en modo Debug (**`Shift + F9`**) y despliega ambos objetos en la pestaña **Variables**:
-   * Verifica que los dos objetos principales tienen identificadores distintos en el *Heap* (por ejemplo, `Torno@1042` y `Torno@1089`).
-   * Verifica que sus atributos privados exclusivos (`generadorTokens` o sus historiales propios) tienen también `@id` diferentes.
-   * **La prueba reina:** observa el atributo compartido (`campus`, `politica`, `etiqueta` o `heroe`) dentro de ambos objetos y certifica que **muestra exactamente el mismo `@id` hexadecimal** en los dos árboles desplegados.
-3. **Certificación:**  
-   Documenta los identificadores observados en un comentario de la cabecera Javadoc de tu clase compartida, dejando la arquitectura lista para organizarse en **paquetes (`package`)** en el cierre de la Semana 11.
-
-...en lenguaje claro, directo y paso a paso...
-
-#### Kata 1 (Cinturón blanco). Comparte un mismo objeto entre dos sitios a la vez
-
-Ahora vas a crear un **único objeto compartido** en `MiProyecto.java` y se lo vas a pasar por el constructor a **dos** objetos distintos, para comprobar que lo que cambia en uno se ve automáticamente desde el otro:
-
-* **Aventura conversacional:** Crea una tercera clase `Objeto.java` (por ejemplo, un botiquín o antorcha compartida con `nombre` y `cargas`) o usa un único `Personaje` héroe creado en `MiProyecto.java`. Pásale **ese mismo objeto** por el constructor a dos `Escena` distintas (`sala1` y `sala2`). Haz que el héroe reciba daño (o gaste una carga) dentro de `sala1`, y al consultar al héroe desde `sala2` comprueba que ya tiene esa misma vida reducida.
-* **Motor de recomendación:** Crea la clase `Etiqueta.java` (con `nombre` y un `double multiplicadorTendencia`) e instánciala **una sola vez** en `MiProyecto.java`. Pasa esa misma etiqueta por el constructor a dos objetos `Usuario` distintos (`usuario1` y `usuario2`). Cambia el multiplicador de la etiqueta y comprueba que tanto `usuario1` como `usuario2` ven el nuevo valor al instante.
-* **Simulador de físicas 2D:** Crea la clase `EntornoFisico.java` (con `gravedad` y `rozamiento`). Crea **un solo** objeto `EntornoFisico` en `MiProyecto.java` y pásalo por el constructor a dos objetos `Escenario` (o dos `Bola`) distintos. Cambia la gravedad del entorno de `9.8` (Tierra) a `1.6` (Luna) y verifica que ambos escenarios/bolas pasan a calcular con la gravedad lunar a la vez.
-* **Bóveda de contraseñas:** Crea **una sola** instancia de `PoliticaSeguridad` en `MiProyecto.java` y pásala por el constructor a dos gestores de bóveda (o dos `Credencial`) distintos (por ejemplo, `bovedaPersonal` y `bovedaTrabajo`). Cambia en esa política compartida la longitud mínima de 8 a 12 caracteres y comprueba que las dos bóvedas empiezan a exigir 12 caracteres inmediatamente.
+1. **Borra los *setters* temporales peligrosos:** Si pusiste un *setter* para modificar directamente un contador interno o una lista de estado desde `main` (como `setPersonasEnCentro` o `setMejorItem`), **bórralo** o ponlo `private`.
+2. **Solo cambia por métodos reales:** Comprueba que a partir de ahora el estado de tu clase solo puede cambiar llamando a sus métodos de trabajo reales (`jugarAsalto()`, `evaluarItem()`, `avanzarPaso()` o `auditarCredencial()`).
 
 ---
 
-#### Kata 2 (Cinturón marrón). ¿Qué pasa si haces `new` dentro del constructor en vez de pasarlo?
+##### Kata 3 (Cinturón negro). Comprueba en el Debug que los dos objetos están aislados en el *Heap*
 
-Haz esta prueba rápida para entender la diferencia entre crear dentro y recibir de fuera:
-
-1. **El fallo de aislarlo sin querer:** Entra en el constructor de tu clase contenedora y, en lugar de guardar el parámetro recibido (`this.recurso = recurso;`), escribe temporalmente **`this.recurso = new TuRecurso(...);`** fabricando uno nuevo dentro.
-2. Ejecuta `MiProyecto.java`, cambia un dato del recurso compartido desde la primera instancia y mira qué imprime la segunda: **no se ha enterado de nada**, porque al hacer `new` dentro del constructor creaste dos objetos separados en memoria en vez de compartir uno solo.
-3. Vuelve a dejar `this.recurso = recurso;` (asegurándote de poner un `if (recurso != null)` por seguridad) y escribe un comentario explicando cuándo conviene hacer `new` dentro (para cosas privadas como `Random`) y cuándo pasarlo por parámetro (para cosas compartidas como `Campus` o `PoliticaSeguridad`).
-
----
-
-#### Kata 3 (Cinturón negro). Comprueba en el Debug que los dos apuntan al mismo `@id`
-
-1. En `MiProyecto.java`, pon un punto rojo (*breakpoint*) justo después de crear los **dos** objetos que comparten el mismo recurso (por ejemplo, `sala1` y `sala2`, o `bovedaPersonal` y `bovedaTrabajo`) y pulsa **Debug (`Shift + F9`)**.
-2. En la pestaña **Variables** de abajo, despliega los dos objetos:
-   * Comprueba primero que los dos objetos principales tienen números `@` **distintos** (por ejemplo, `Escena@1042` y `Escena@1089`).
-   * Ahora busca dentro de ambos el atributo del objeto compartido y mira su número `@` a la derecha: verás que **tienen exactamente el mismo número `@` en los dos sitios** (por ejemplo, `heroe: Personaje@1105` en ambos). Eso demuestra visualmente en memoria que los dos apuntan al mismo objeto real en el *Heap*.
-
+1. Pon un punto rojo (*breakpoint*) en `MiProyecto.java` después de haber trabajado con tus dos instancias (`sala1` y `sala2`, `usuario1` y `usuario2`, etc.) y pulsa **Debug (`Shift + F9`)**.
+2. En la pestaña **Variables**, despliega ambos objetos principales:
+   * Comprueba que los dos tienen números `@id` diferentes (por ejemplo, `Torno@1042` y `Torno@1089`).
+   * Despliega dentro de los dos el atributo del objeto guardado (`ultimoFichaje`, `heroe`, `mejorItem`, `bolaPrincipal` o `ultimaAprobada`) y verifica que **tienen `@id` distintos entre sí**, demostrando que cada instancia es dueña de su propio estado.
+3. Anota en un comentario arriba de `MiProyecto.java` cuántas líneas tenía tu `main` en la versión `v3.5` y cuántas tiene ahora tras completar el reparto hacia tu clase de negocio.
 ---
 
 ### Día 43 - 2 sesiones
