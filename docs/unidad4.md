@@ -6528,6 +6528,7 @@ Ahora que tu clase de negocio ya hace todas las operaciones por sí misma, revis
    * Comprueba que los dos tienen números `@id` diferentes (por ejemplo, `Torno@1042` y `Torno@1089`).
    * Despliega dentro de los dos el atributo del objeto guardado (`ultimoFichaje`, `heroe`, `mejorItem`, `bolaPrincipal` o `ultimaAprobada`) y verifica que **tienen `@id` distintos entre sí**, demostrando que cada instancia es dueña de su propio estado.
 3. Anota en un comentario arriba de `MiProyecto.java` cuántas líneas tenía tu `main` en la versión `v3.5` y cuántas tiene ahora tras completar el reparto hacia tu clase de negocio.
+
 ---
 
 ### Día 43 - 2 sesiones
@@ -6536,19 +6537,19 @@ Ahora que tu clase de negocio ya hace todas las operaciones por sí misma, revis
 
 #### 1. Caso guía en AzaharTech
 
-Son las 15:00 h del **jueves 26 de noviembre de 2026**. En la sede de **AzaharTech** en Castellón de la Plana, el equipo cierra la segunda semana del **Sprint 4**. Con la versión `v3.7`, la aplicación del **IES El Caminàs** ya cuenta con cuatro archivos Java cooperando en armonía (`ControlAccesoQR`, `Torno`, `Campus` y `Fichaje`).
+Son las 15:00 h del **jueves 26 de noviembre de 2026**. En la sede de **AzaharTech** en Castellón de la Plana, el equipo cierra la segunda semana del **Sprint 4: «Arquitectos de software»**. Con la versión `v3.7` completada ayer, el sistema del **IES El Caminàs** ya delega toda la lógica operativa en `Torno.java` y gestiona simultáneamente dos edificios independientes (*Aulario* y *Talleres*) usando la entidad `Fichaje.java`.
 
 Sin embargo, al abrir el explorador de archivos del proyecto en IntelliJ, **Laia Claramunt** señala un desorden estructural que empieza a volverse peligroso:
 
-> *«Mirad la carpeta `pr/src/` en nuestro proyecto: tenemos todas las clases tiradas en la raíz, mezcladas en el mismo sitio (el llamado "paquete por defecto").*
+> *«Mirad la carpeta `pr/src/` en nuestro proyecto: tenemos todas las clases (`ControlAccesoQR`, `Torno` y `Fichaje`) tiradas en la raíz, mezcladas en el mismo sitio (el llamado "paquete por defecto").*
 >
-> *Hoy son cuatro archivos, pero en los próximos sprints añadiremos gestores de listas, repositorios de ficheros, interfaces gráficas con Swing y pruebas unitarias. Si metemos treinta archivos sueltos en una única carpeta:*
+> *En los próximos sprints añadiremos baterías de pruebas, gestores de listas, acceso a ficheros e interfaces gráficas. Si metemos decenas de archivos sueltos en una única carpeta:*
 > 
-> * **Cero arquitectura:** Mezclamos las clases que dibujan menús por consola con las clases que aplican reglas de negocio y las entidades puras de datos.  
-> * **Falsa sensación de visibilidad:** Como todos los archivos viven en la misma carpeta, si olvidamos poner `public` delante de un método o clase, Java no se queja. Pero en proyectos reales el paquete por defecto está desaconsejado.  
-> * **Imposibilidad de reutilizar librerías:** Si quisiéramos compartir nuestras entidades del instituto con otro proyecto distinto en un archivo **`.jar`**, no podríamos empaquetarlas de forma limpia y aislada.  
+> 1. * **Cero arquitectura:** Mezclamos la consola interactiva con la lógica de control del torno y las entidades puras de datos.*  
+> 2. * **Falsa sensación de visibilidad:** Como todos los archivos viven en la misma carpeta, si olvidamos poner `public` delante de un método o clase, Java no se queja. Pero en proyectos reales el paquete por defecto está desaconsejado.*  
+> 3. * **Imposibilidad de reutilizar librerías:** Si otro equipo quisiera usar nuestra entidad `Fichaje` en otro proyecto mediante un archivo **`.jar`**, no podría importarla de forma limpia.*  
 >
-> *Hoy cerramos la Semana 11 organizando el proyecto en una **arquitectura estándar de 3 capas mediante paquetes (`package`)** —**Presentación**, **Lógica de Negocio** y **Modelo**—, conectando las capas con **`import`** y aprendiendo a empaquetar nuestra capa de modelo en un archivo **`.jar`** reutilizable»*.
+> *Hoy cerramos la Semana 11 organizando el proyecto en una **arquitectura estándar de 3 capas mediante paquetes (`package`)** —**Presentación**, **Lógica de Negocio** y **Modelo**—, conectando las capas con **`import`** y aprendiendo a empaquetar nuestra capa de modelo en una librería **`.jar`** reutilizable»*.
 
 ---
 
@@ -6557,10 +6558,9 @@ Sin embargo, al abrir el explorador de archivos del proyecto en IntelliJ, **Laia
 Un **paquete (`package`)** es un espacio de nombres que agrupa clases relacionadas según su responsabilidad y que se corresponde físicamente con **carpetas reales** en el disco duro.
 
 En la ingeniería del software empresarial, la forma estándar de organizar los paquetes es la **arquitectura en 3 capas**:
-
-1. **Capa de Presentación (`presentacion`):** Interfaz con el usuario (menús, lectura por `Scanner`, salida por consola o futuras ventanas gráficas).  
-2. **Capa de Lógica de Negocio (`negocio`):** Clases que coordinan las reglas, validaciones, procesos y operaciones del sistema (`Torno`).  
-3. **Capa de Modelo (`modelo`):** Entidades puras que representan los datos y el estado del dominio (`Fichaje`, `Campus`).  
+1. **Capa de Presentación (`presentacion`):** Interfaz con el usuario (menús, lectura por `Scanner`, salida por consola o futuras ventanas gráficas).
+2. **Capa de Lógica de Negocio (`negocio`):** Clases que coordinan las reglas, validaciones, procesos y operaciones del sistema (`Torno`).
+3. **Capa de Modelo (`modelo`):** Entidades puras que representan los datos y el estado del dominio (`Fichaje`).
 
 ```mermaid
 flowchart TD
@@ -6570,7 +6570,7 @@ flowchart TD
     
     Caminas --> Pres["📦 <b>presentacion</b><br/>📄 ControlAccesoQR.java"]
     Caminas --> Neg["📦 <b>negocio</b><br/>📄 Torno.java"]
-    Caminas --> Mod["📦 <b>modelo</b><br/>📄 Campus.java<br/>📄 Fichaje.java"]
+    Caminas --> Mod["📦 <b>modelo</b><br/>📄 Fichaje.java"]
 ```
 
 ##### A. Convención de nombres, `package` e `import` entre capas
@@ -6588,19 +6588,16 @@ flowchart LR
     end
 
     subgraph CapaMod ["Capa 3: Modelo (...modelo)"]
-        Campus["Campus.java"]
         Fichaje["Fichaje.java"]
     end
 
-    Main -- "import ...negocio.Torno<br/>import ...modelo.*" --> Torno
-    Main --> Campus
-    Torno -- "import ...modelo.Campus<br/>import ...modelo.Fichaje" --> Campus
-    Torno --> Fichaje
-    Campus -. "<b>Mismo paquete:</b><br/>¡NO necesita import!" .-> Fichaje
+    Main -- "import ...negocio.Torno<br/>import ...modelo.Fichaje" --> Torno
+    Main --> Fichaje
+    Torno -- "import ...modelo.Fichaje" --> Fichaje
 ```
 
 1. **Primera línea obligatoria:** Todo archivo dentro de un paquete debe declarar arriba: `package es.azahartech.caminas.modelo;`.
-2. **Mismo paquete:** Las clases que conviven en la misma capa (`Campus` y `Fichaje` dentro de `modelo`) se ven directamente **sin escribir `import`**.
+2. **Mismo paquete:** Cuando dos clases conviven en la misma capa (por ejemplo, dos entidades dentro de `.modelo`), se ven directamente **sin escribir `import`**.
 3. **Distinto paquete:** Para usar una clase de otra capa debemos escribir `import paquete.NombreClase;` arriba, debajo del `package` (excepto `java.lang`, que Java importa siempre automáticamente).
 
 ##### B. Visibilidad real entre capas: `public` frente a *package-private*
@@ -6611,9 +6608,9 @@ Al separar el código en tres capas/paquetes distintos, los modificadores de acc
 flowchart TD
     Acceso{"¿Desde qué capa intentas usar una clase, constructor o método?"}
     
-    Acceso -- "Desde el MISMO paquete<br/>(Ej: Campus llamando a Fichaje)" --> Mismo["• Ve miembros <b>public</b><br/>• Ve miembros <b>sin modificador</b> (package-private)<br/>• NO ve miembros <b>private</b>"]
+    Acceso -- "Desde el MISMO paquete<br/>(Misma carpeta)" --> Mismo["• Ve miembros <b>public</b><br/>• Ve miembros <b>sin modificador</b> (package-private)<br/>• NO ve miembros <b>private</b>"]
     
-    Acceso -- "Desde OTRA capa distinta<br/>(Ej: ControlAccesoQR llamando a Torno)" --> Otro["• Solo ve miembros <b>public</b><br/>• <b>X BLOQUEADO</b> si no lleva public (error de compilación)<br/>• NO ve miembros <b>private</b>"]
+    Acceso -- "Desde OTRA capa distinta<br/>(Ej: ControlAccesoQR llamando a Torno o Fichaje)" --> Otro["• Solo ve miembros <b>public</b><br/>• <b>X BLOQUEADO</b> si no lleva public (error de compilación)<br/>• NO ve miembros <b>private</b>"]
 ```
 
 ##### C. Empaquetado de clases en librerías (`.jar`)
@@ -6622,34 +6619,33 @@ Cuando queremos distribuir las clases reutilizables de nuestra capa `modelo` par
 
 ```mermaid
 flowchart LR
-    Src["Capa Modelo (.java)<br/>(Fichaje, Campus)"] --> Jar["<b>Empaquetado en IntelliJ</b><br/>Build Artifacts -> modelo.jar"]
-    Jar --> Otro["<b>Otro Proyecto Java nuevo</b><br/>Añade modelo.jar como librería"]
-    Otro --> Uso["import es.azahartech...modelo.*;<br/>Usa Fichaje sin ver su código fuente"]
+    Src["Capa Modelo (.java)<br/>(Fichaje.java)"] --> Jar["<b>Empaquetado en IntelliJ</b><br/>Build Artifacts -> modelo-caminas.jar"]
+    Jar --> Otro["<b>Otro Proyecto Java nuevo</b><br/>Añade el .jar como librería"]
+    Otro --> Uso["import es.azahartech...modelo.Fichaje;<br/>Usa Fichaje sin ver su código fuente"]
 ```
 
 ---
 
 #### 3. Evolución del caso guía a `ControlAccesoQR v3.8` (3 Capas)
 
-Evolucionamos el proyecto de la versión `v3.7` a la **`v3.8`**, distribuyendo las cuatro clases en la arquitectura de **3 capas**:
-1. **`es.azahartech.caminas.modelo` (Modelo):** `Fichaje.java` y `Campus.java`.
-2. **`es.azahartech.caminas.negocio` (Lógica de negocio):** `Torno.java`, que importa las entidades desde `.modelo`.
-3. **`es.azahartech.caminas.presentacion` (Presentación):** `ControlAccesoQR.java`, que importa `Torno` desde `.negocio` y las entidades desde `.modelo` para orquestar la interfaz de consola.
+Evolucionamos el proyecto de la versión `v3.7` a la **`v3.8`**, distribuyendo nuestras tres clases en la arquitectura de **3 capas**:
+1. **`es.azahartech.caminas.modelo` (Modelo):** `Fichaje.java`.
+2. **`es.azahartech.caminas.negocio` (Lógica de negocio):** `Torno.java`, que importa `Fichaje` desde `.modelo`.
+3. **`es.azahartech.caminas.presentacion` (Presentación):** `ControlAccesoQR.java`, que importa `Torno` desde `.negocio` y `Fichaje` desde `.modelo` para orquestar la consola multi-edificio.
 
 ##### A. Comparativa de cambios respecto a v3.7 (`diff`)
 
 ```diff
   // =========================================================================
-  // CAPA MODELO: es/azahartech/caminas/modelo/Fichaje.java y Campus.java
+  // CAPA MODELO: es/azahartech/caminas/modelo/Fichaje.java
   // =========================================================================
 + package es.azahartech.caminas.modelo;
-  // Campus no necesita importar Fichaje porque ambos viven en .modelo
+  import java.time.LocalTime;
 
   // =========================================================================
   // CAPA LÓGICA DE NEGOCIO: es/azahartech/caminas/negocio/Torno.java
   // =========================================================================
 + package es.azahartech.caminas.negocio;
-+ import es.azahartech.caminas.modelo.Campus;
 + import es.azahartech.caminas.modelo.Fichaje;
   import java.util.Random;
 
@@ -6657,9 +6653,8 @@ Evolucionamos el proyecto de la versión `v3.7` a la **`v3.8`**, distribuyendo l
   // CAPA PRESENTACIÓN: es/azahartech/caminas/presentacion/ControlAccesoQR.java
   // =========================================================================
 + package es.azahartech.caminas.presentacion;
-+ import es.azahartech.caminas.negocio.Torno;
-+ import es.azahartech.caminas.modelo.Campus;
 + import es.azahartech.caminas.modelo.Fichaje;
++ import es.azahartech.caminas.negocio.Torno;
   import java.util.Scanner;
   import java.time.LocalDate;
 ```
@@ -6669,28 +6664,30 @@ Evolucionamos el proyecto de la versión `v3.7` a la **`v3.8`**, distribuyendo l
 Observa cómo se declaran los paquetes e importaciones para conectar limpiamente Presentación, Lógica de Negocio y Modelo:
 
 ```java
-// 1. Capa de Modelo (modelo/Fichaje.java y modelo/Campus.java):
+// 1. Capa de Modelo (modelo/Fichaje.java):
 package es.azahartech.caminas.modelo;
+import java.time.LocalTime;
 public class Fichaje { ... }
 
 // 2. Capa de Lógica de Negocio (negocio/Torno.java):
 package es.azahartech.caminas.negocio;
-import es.azahartech.caminas.modelo.Campus;
 import es.azahartech.caminas.modelo.Fichaje;
+import java.util.Random;
 public class Torno { ... }
 
 // 3. Capa de Presentación (presentacion/ControlAccesoQR.java):
 package es.azahartech.caminas.presentacion;
-import es.azahartech.caminas.negocio.Torno;
-import es.azahartech.caminas.modelo.Campus;
 import es.azahartech.caminas.modelo.Fichaje;
+import es.azahartech.caminas.negocio.Torno;
+import java.util.Scanner;
+import java.time.LocalDate;
 public class ControlAccesoQR { ... }
 ```
 
 ##### C. Código fuente completo integrado
 
 <details>
-<summary><b>🔍 Desplegar archivos completos en 3 capas: Fichaje.java, Campus.java, Torno.java y ControlAccesoQR.java (v3.8)</b></summary>
+<summary><b>🔍 Desplegar archivos completos en 3 capas: Fichaje.java, Torno.java y ControlAccesoQR.java (v3.8)</b></summary>
 
 **Archivo 1 (Capa Modelo): `pr/src/es/azahartech/caminas/modelo/Fichaje.java`**
 ```java
@@ -6875,28 +6872,36 @@ public class Fichaje {
 }
 ```
 
-**Archivo 2 (Capa Modelo): `pr/src/es/azahartech/caminas/modelo/Campus.java`**
+**Archivo 2 (Capa Lógica de Negocio): `pr/src/es/azahartech/caminas/negocio/Torno.java`**
 ```java
-package es.azahartech.caminas.modelo;
+package es.azahartech.caminas.negocio;
 
 /**
- * CAPA DE MODELO: ESTADO GLOBAL DEL CAMPUS
+ * CAPA DE LÓGICA DE NEGOCIO: GESTOR DE ACCESO EN TORNO
  * Cliente: IES El Caminàs (Castellón de la Plana)
  * Consultora: AzaharTech Software Consulting
  *
  * Versión 3.8:
- * Organizada dentro de la capa de modelo (es.azahartech.caminas.modelo).
- * No necesita importar Fichaje al compartir el mismo paquete.
+ * Ubicada en la capa de lógica de negocio (es.azahartech.caminas.negocio).
+ * Importa explícitamente la entidad Fichaje desde la capa de modelo.
  *
  * @author Equipo AzaharTech (Alba Torres, Pau Ferrer, Laia Claramunt)
  * @version 3.8 (Noviembre 2026)
  * @since JDK 21 LTS
  */
-public class Campus {
 
+import es.azahartech.caminas.modelo.Fichaje;
+import java.util.Random;
+
+public class Torno {
+
+    private static final String PREFIJO_CENTRO = "CAMINAS";
+    private static final int BASE_TOKEN_SEGURIDAD = 1000;
+    private static final int RANGO_TOKEN_SEGURIDAD = 9000;
     private static final double FACTOR_PORCENTAJE = 100.0;
 
-    private String nombre;
+    private int idTerminal;
+    private String ubicacion;
     private int aforoMaximo;
     private int personasEnCentro;
 
@@ -6908,8 +6913,13 @@ public class Campus {
     private double tempMinima;
     private int minutosEstanciaAcumulados;
 
-    public Campus(String nombre, int aforoMaximo, int personasIniciales) {
-        this.nombre = (nombre == null || nombre.isBlank()) ? "Campus Central" : nombre.trim();
+    private Fichaje ultimoFichaje;
+    private Fichaje penultimoFichaje;
+    private Random generadorTokens;
+
+    public Torno(int idTerminal, String ubicacion, int aforoMaximo, int personasIniciales) {
+        this.idTerminal = Math.max(1, idTerminal);
+        this.ubicacion = (ubicacion == null || ubicacion.isBlank()) ? "Acceso General" : ubicacion.trim();
         this.aforoMaximo = Math.max(1, aforoMaximo);
         this.personasEnCentro = Math.max(0, Math.min(personasIniciales, this.aforoMaximo));
 
@@ -6920,135 +6930,6 @@ public class Campus {
         this.tempMaxima = -1.0;
         this.tempMinima = 100.0;
         this.minutosEstanciaAcumulados = 0;
-    }
-
-    public String getNombre() { return this.nombre; }
-    public int getAforoMaximo() { return this.aforoMaximo; }
-    public int getPersonasEnCentro() { return this.personasEnCentro; }
-    public int getAforoDisponible() { return this.aforoMaximo - this.personasEnCentro; }
-    public boolean hayAforoDisponible() { return this.getAforoDisponible() > 0; }
-
-    public void registrarIntentoDenegado() {
-        this.totalProcesados++;
-        this.totalDenegados++;
-    }
-
-    public void registrarEntradaExitosa(double temperatura, int minutosEstancia) {
-        this.totalProcesados++;
-        this.totalAutorizados++;
-        if (this.personasEnCentro < this.aforoMaximo) {
-            this.personasEnCentro++;
-        }
-        this.tempMaxima = Math.max(this.tempMaxima, temperatura);
-        this.tempMinima = Math.min(this.tempMinima, temperatura);
-        this.minutosEstanciaAcumulados += Math.max(0, minutosEstancia);
-    }
-
-    public boolean intentarRegistrarSalida() {
-        this.totalProcesados++;
-        boolean exito;
-        if (this.personasEnCentro > 0) {
-            this.personasEnCentro--;
-            this.totalAutorizados++;
-            exito = true;
-        } else {
-            this.totalDenegados++;
-            exito = false;
-        }
-        return exito;
-    }
-
-    public void activarEvacuacion() {
-        if (this.personasEnCentro == 0) {
-            System.out.println(">> El campus ya se encuentra completamente vacío.");
-        } else {
-            int loteSalidaSimultanea = 300;
-            int oleada = 1;
-
-            while (this.personasEnCentro > 0) {
-                int evacuadosLote = Math.min(this.personasEnCentro, loteSalidaSimultanea);
-                this.personasEnCentro -= evacuadosLote;
-                System.out.printf("  -> Oleada #%d: Desalojadas %d personas por salidas de emergencia (Ocupantes restantes: %d)%n",
-                        oleada, evacuadosLote, this.personasEnCentro);
-                oleada++;
-            }
-            System.out.println(">> CERTIFICACIÓN DE SEGURIDAD: Recinto 100% desalojado. Aforo íntegro restaurado.");
-        }
-    }
-
-    public void mostrarEstadoGlobal() {
-        double porcentajeOcupacion = ((double) this.personasEnCentro / this.aforoMaximo) * FACTOR_PORCENTAJE;
-        double estanciaMedia = this.totalAutorizados > 0
-                ? ((double) this.minutosEstanciaAcumulados / this.totalAutorizados) : 0.0;
-
-        System.out.printf("CAMPUS COMPARTIDO:        %s%n", this.nombre);
-        System.out.printf("OCUPACIÓN GLOBAL:         %d/%d personas (%6.2f %%)%n",
-                this.personasEnCentro, this.aforoMaximo, porcentajeOcupacion);
-        System.out.printf("PLAZAS LIBRES:            %d vacantes disponibles%n", this.getAforoDisponible());
-        System.out.printf("INSTANCIAS FICHAJE (RAM): %d objetos fabricados (Último ID: #%d)%n",
-                Fichaje.getTotalFichajesCreados(), Fichaje.getUltimoIdAsignado());
-        System.out.printf("PICO TÉRMICO MÁXIMO:      %.1f ºC%n", Math.max(0.0, this.tempMaxima));
-        System.out.printf("PICO TÉRMICO MÍNIMO:      %.1f ºC%n", this.tempMinima > 50.0 ? 0.0 : this.tempMinima);
-        System.out.printf("ESTANCIA PROMEDIO:        %.1f minutos (Total acumulado: %d min)%n",
-                estanciaMedia, this.minutosEstanciaAcumulados);
-    }
-
-    public void mostrarAuditoriaFinal() {
-        System.out.println("\n======================================================================");
-        System.out.printf("   AUDITORÍA FINAL GLOBAL · %s%n", this.nombre);
-        System.out.println("======================================================================");
-        System.out.printf("TOTAL OPERACIONES EN CAMPUS:   %d%n", this.totalProcesados);
-        System.out.printf("OBJETOS FICHAJE CREADOS (RAM): %d%n", Fichaje.getTotalFichajesCreados());
-        System.out.printf("ACCESOS AUTORIZADOS (TOTAL):   %d%n", this.totalAutorizados);
-        System.out.printf("ACCESOS DENEGADOS (BLOQUEO):   %d%n", this.totalDenegados);
-        System.out.printf("OCUPACIÓN FINAL REGISTRADA:    %d personas%n", this.personasEnCentro);
-    }
-}
-```
-
-**Archivo 3 (Capa Lógica de Negocio): `pr/src/es/azahartech/caminas/negocio/Torno.java`**
-```java
-package es.azahartech.caminas.negocio;
-
-/**
- * CAPA DE LÓGICA DE NEGOCIO: GESTOR DE ACCESO EN TORNO
- * Cliente: IES El Caminàs (Castellón de la Plana)
- * Consultora: AzaharTech Software Consulting
- *
- * Versión 3.8:
- * Ubicada en la capa de lógica de negocio (es.azahartech.caminas.negocio).
- * Importa explícitamente las entidades desde la capa de modelo (es.azahartech.caminas.modelo).
- *
- * @author Equipo AzaharTech (Alba Torres, Pau Ferrer, Laia Claramunt)
- * @version 3.8 (Noviembre 2026)
- * @since JDK 21 LTS
- */
-
-import es.azahartech.caminas.modelo.Campus;
-import es.azahartech.caminas.modelo.Fichaje;
-import java.util.Random;
-
-public class Torno {
-
-    private static final String PREFIJO_CENTRO = "CAMINAS";
-    private static final int BASE_TOKEN_SEGURIDAD = 1000;
-    private static final int RANGO_TOKEN_SEGURIDAD = 9000;
-
-    private int idTerminal;
-    private String ubicacion;
-    private int operacionesLocales;
-
-    private Campus campus;
-
-    private Fichaje ultimoFichaje;
-    private Fichaje penultimoFichaje;
-    private Random generadorTokens;
-
-    public Torno(int idTerminal, String ubicacion, Campus campus) {
-        this.idTerminal = Math.max(1, idTerminal);
-        this.ubicacion = (ubicacion == null || ubicacion.isBlank()) ? "Acceso General" : ubicacion.trim();
-        this.campus = (campus != null) ? campus : new Campus("Recinto de Respaldo", 1000, 0);
-        this.operacionesLocales = 0;
 
         this.ultimoFichaje = null;
         this.penultimoFichaje = null;
@@ -7057,10 +6938,16 @@ public class Torno {
 
     public int getIdTerminal() { return this.idTerminal; }
     public String getUbicacion() { return this.ubicacion; }
-    public int getOperacionesLocales() { return this.operacionesLocales; }
-    public int getAforoDisponibleCampus() { return this.campus.getAforoDisponible(); }
+    public int getAforoMaximo() { return this.aforoMaximo; }
+    public int getPersonasEnCentro() { return this.personasEnCentro; }
+    public int getAforoDisponible() { return this.aforoMaximo - this.personasEnCentro; }
     public Fichaje getUltimoFichaje() { return this.ultimoFichaje; }
     public Fichaje getPenultimoFichaje() { return this.penultimoFichaje; }
+
+    private void registrarFichajeEnHistorial(Fichaje nuevo) {
+        this.penultimoFichaje = this.ultimoFichaje;
+        this.ultimoFichaje = nuevo;
+    }
 
     private String construirTokenQR(String dni, int idFichaje) {
         int codigoSec = BASE_TOKEN_SEGURIDAD + this.generadorTokens.nextInt(RANGO_TOKEN_SEGURIDAD);
@@ -7071,15 +6958,21 @@ public class Torno {
         return token;
     }
 
-    private void registrarFichajeEnHistorial(Fichaje nuevo) {
-        this.penultimoFichaje = this.ultimoFichaje;
-        this.ultimoFichaje = nuevo;
-    }
-
     public Fichaje registrarSalida(String nombre) {
-        this.operacionesLocales++;
-        boolean salidaAutorizada = this.campus.intentarRegistrarSalida();
-        String motivoSalida = salidaAutorizada ? "Salida registrada" : "Recinto vacío";
+        this.totalProcesados++;
+        boolean salidaAutorizada;
+        String motivoSalida;
+
+        if (this.personasEnCentro > 0) {
+            this.personasEnCentro--;
+            this.totalAutorizados++;
+            salidaAutorizada = true;
+            motivoSalida = "Salida registrada";
+        } else {
+            this.totalDenegados++;
+            salidaAutorizada = false;
+            motivoSalida = "Recinto vacío";
+        }
 
         Fichaje nuevoFichaje = new Fichaje(nombre, 'S', salidaAutorizada, motivoSalida);
         this.registrarFichajeEnHistorial(nuevoFichaje);
@@ -7088,27 +6981,31 @@ public class Torno {
 
     public Fichaje registrarEntrada(String dni, String nombre, char perfil,
                                     double temperatura, boolean datosSintacticamenteOk, String motivoError) {
-        this.operacionesLocales++;
+        this.totalProcesados++;
         boolean accesoConcedido = false;
         String motivoFinal = motivoError;
 
         if (!datosSintacticamenteOk) {
-            this.campus.registrarIntentoDenegado();
+            this.totalDenegados++;
         } else if (!Fichaje.esTemperaturaSegura(temperatura)) {
             motivoFinal = "Temperatura anómala.";
-            this.campus.registrarIntentoDenegado();
-        } else if (!this.campus.hayAforoDisponible()) {
+            this.totalDenegados++;
+        } else if (this.getAforoDisponible() <= 0) {
             motivoFinal = "Aforo completo.";
-            this.campus.registrarIntentoDenegado();
+            this.totalDenegados++;
         } else if (!Fichaje.esDniValido(dni)) {
             motivoFinal = "DNI no reglamentario.";
-            this.campus.registrarIntentoDenegado();
+            this.totalDenegados++;
         } else if (!Fichaje.esPerfilValido(perfil)) {
             motivoFinal = "Perfil no catalogado.";
-            this.campus.registrarIntentoDenegado();
+            this.totalDenegados++;
         } else {
             accesoConcedido = true;
-            this.campus.registrarEntradaExitosa(temperatura, 360);
+            this.totalAutorizados++;
+            this.personasEnCentro++;
+            this.tempMaxima = Math.max(this.tempMaxima, temperatura);
+            this.tempMinima = Math.min(this.tempMinima, temperatura);
+            this.minutosEstanciaAcumulados += 360;
             motivoFinal = "Acceso concedido";
         }
 
@@ -7123,16 +7020,20 @@ public class Torno {
     public int procesarRafaga(int personasEnCola) {
         boolean vetoJudicialDetectado = false;
 
-        while (personasEnCola > 0 && this.campus.hayAforoDisponible() && !vetoJudicialDetectado) {
+        while (personasEnCola > 0 && this.getAforoDisponible() > 0 && !vetoJudicialDetectado) {
             if (Fichaje.getUltimoIdAsignado() == 1044) {
                 System.out.println(">> [ALERTA JUDICIAL]: Credencial #1044 bloqueada. Suspendiendo cola en cabecera...");
                 vetoJudicialDetectado = true;
             } else {
-                this.operacionesLocales++;
+                this.totalProcesados++;
+                this.totalAutorizados++;
+                this.personasEnCentro++;
                 personasEnCola--;
 
                 double tempSimulada = 36.4 + (this.generadorTokens.nextDouble() * 0.5);
-                this.campus.registrarEntradaExitosa(tempSimulada, 360);
+                this.tempMaxima = Math.max(this.tempMaxima, tempSimulada);
+                this.tempMinima = Math.min(this.tempMinima, tempSimulada);
+                this.minutosEstanciaAcumulados += 360;
 
                 Fichaje fRafaga = new Fichaje("N/D", "USUARIO RÁFAGA", 'E', 'E',
                         tempSimulada, true, "Paso automático en ráfaga", "CAMINAS-BURST");
@@ -7143,35 +7044,72 @@ public class Torno {
     }
 
     public void activarEvacuacion() {
-        this.campus.activarEvacuacion();
+        if (this.personasEnCentro == 0) {
+            System.out.println(">> El edificio ya se encuentra completamente vacío.");
+        } else {
+            int loteSalidaSimultanea = 300;
+            int oleada = 1;
+
+            while (this.personasEnCentro > 0) {
+                int evacuadosLote = Math.min(this.personasEnCentro, loteSalidaSimultanea);
+                this.personasEnCentro -= evacuadosLote;
+                System.out.printf("  -> Oleada #%d: Desalojadas %d personas por salidas de emergencia (Ocupantes restantes: %d)%n",
+                        oleada, evacuadosLote, this.personasEnCentro);
+                oleada++;
+            }
+            System.out.println(">> CERTIFICACIÓN DE SEGURIDAD: Edificio 100% desalojado. Aforo íntegro restaurado.");
+        }
     }
 
     public void mostrarTelemetria() {
-        System.out.printf("TORNO ACTIVO:             #%d (%s) | Operaciones locales: %d%n",
-                this.idTerminal, this.ubicacion, this.operacionesLocales);
-        this.campus.mostrarEstadoGlobal();
+        double porcentajeOcupacion = ((double) this.personasEnCentro / this.aforoMaximo) * FACTOR_PORCENTAJE;
+        double estanciaMedia = this.totalAutorizados > 0
+                ? ((double) this.minutosEstanciaAcumulados / this.totalAutorizados) : 0.0;
+
+        System.out.printf("EDIFICIO / TORNO:         #%d (%s)%n", this.idTerminal, this.ubicacion);
+        System.out.printf("OCUPACIÓN ACTUAL:         %d/%d personas (%6.2f %%)%n",
+                this.personasEnCentro, this.aforoMaximo, porcentajeOcupacion);
+        System.out.printf("PLAZAS LIBRES:            %d vacantes disponibles%n", this.getAforoDisponible());
+        System.out.printf("OPERACIONES EN EDIFICIO:  %d totales (%d autorizadas, %d denegadas)%n",
+                this.totalProcesados, this.totalAutorizados, this.totalDenegados);
+        System.out.printf("INSTANCIAS FICHAJE (RAM): %d objetos totales en el sistema (Último ID: #%d)%n",
+                Fichaje.getTotalFichajesCreados(), Fichaje.getUltimoIdAsignado());
+        System.out.printf("PICO TÉRMICO MÁXIMO:      %.1f ºC%n", Math.max(0.0, this.tempMaxima));
+        System.out.printf("PICO TÉRMICO MÍNIMO:      %.1f ºC%n", this.tempMinima > 50.0 ? 0.0 : this.tempMinima);
+        System.out.printf("ESTANCIA PROMEDIO:        %.1f minutos (Total acumulado: %d min)%n",
+                estanciaMedia, this.minutosEstanciaAcumulados);
 
         if (this.ultimoFichaje != null) {
             System.out.println("ÚLTIMO EN ESTE TORNO:     " + this.ultimoFichaje);
         } else {
-            System.out.println("ÚLTIMO EN ESTE TORNO:     (sin registros en este terminal)");
+            System.out.println("ÚLTIMO EN ESTE TORNO:     (sin registros en este edificio)");
         }
 
         if (this.penultimoFichaje != null) {
             System.out.println("PENÚLTIMO EN ESTE TORNO:  " + this.penultimoFichaje);
         } else {
-            System.out.println("PENÚLTIMO EN ESTE TORNO:  (sin registros en este terminal)");
+            System.out.println("PENÚLTIMO EN ESTE TORNO:  (sin registros en este edificio)");
         }
+    }
+
+    public void mostrarAuditoriaFinal() {
+        System.out.println("\n----------------------------------------------------------------------");
+        System.out.printf("   AUDITORÍA FINAL · TORNO #%d (%s)%n", this.idTerminal, this.ubicacion);
+        System.out.println("----------------------------------------------------------------------");
+        System.out.printf("TOTAL OPERACIONES:        %d%n", this.totalProcesados);
+        System.out.printf("ACCESOS AUTORIZADOS:      %d%n", this.totalAutorizados);
+        System.out.printf("ACCESOS DENEGADOS:        %d%n", this.totalDenegados);
+        System.out.printf("OCUPACIÓN FINAL:          %d/%d personas%n", this.personasEnCentro, this.aforoMaximo);
     }
 }
 ```
 
-**Archivo 4 (Capa Presentación): `pr/src/es/azahartech/caminas/presentacion/ControlAccesoQR.java`**
+**Archivo 3 (Capa Presentación): `pr/src/es/azahartech/caminas/presentacion/ControlAccesoQR.java`**
 ```java
 package es.azahartech.caminas.presentacion;
 
 /**
- * CAPA DE PRESENTACIÓN: INTERFAZ DE CONSOLA MULTI-TORNO
+ * CAPA DE PRESENTACIÓN: INTERFAZ DE CONSOLA MULTI-EDIFICIO
  * Cliente: IES El Caminàs (Castellón de la Plana)
  * Consultora: AzaharTech Software Consulting
  * 
@@ -7187,7 +7125,6 @@ package es.azahartech.caminas.presentacion;
  * 
  */
 
-import es.azahartech.caminas.modelo.Campus;
 import es.azahartech.caminas.modelo.Fichaje;
 import es.azahartech.caminas.negocio.Torno;
 import java.util.Scanner;
@@ -7203,17 +7140,16 @@ public class ControlAccesoQR {
         Scanner teclado = new Scanner(System.in);
         LocalDate fechaActual = LocalDate.now();
 
-        Campus iesElCaminas = new Campus(NOMBRE_CENTRO, 1200, 1190);
-        Torno tornoVestibulo = new Torno(101, "Vestíbulo Principal", iesElCaminas);
-        Torno tornoNorte = new Torno(102, "Puerta Norte Ciclos", iesElCaminas);
+        Torno tornoAulario = new Torno(101, "Edificio Aulario", 1200, 1190);
+        Torno tornoTalleres = new Torno(102, "Edificio Talleres", 400, 350);
 
-        Torno tornoActivo = tornoVestibulo;
+        Torno tornoActivo = tornoAulario;
         boolean sesionActiva = true;
 
         System.out.println("======================================================================");
-        System.out.println("   AZAHARTECH · CONTROL MULTI-TORNO EN 3 CAPAS - IES EL CAMINÀS       ");
+        System.out.println("   AZAHARTECH · CONTROL MULTI-EDIFICIO EN 3 CAPAS - IES EL CAMINÀS    ");
         System.out.println("   Versión 3.8 (Capas: Presentación -> Negocio -> Modelo)             ");
-        System.out.println("   Fecha de sesión: " + fechaActual);
+        System.out.println("   Fecha de sesión: " + fechaActual + " | Centro: " + NOMBRE_CENTRO);
         System.out.println("======================================================================");
 
         do {
@@ -7221,12 +7157,12 @@ public class ControlAccesoQR {
             System.out.printf("   PANEL DE OPERACIONES · TORNO ACTIVO: #%d (%s)%n",
                     tornoActivo.getIdTerminal(), tornoActivo.getUbicacion());
             System.out.println("----------------------------------------------------------------------");
-            System.out.println("  [0] Conmutar de torno activo (#101 Vestíbulo <-> #102 Puerta Norte)");
+            System.out.println("  [0] Conmutar de edificio (#101 Aulario <-> #102 Talleres)");
             System.out.println("  [1] Registrar tránsito individual (Entrada / Salida)");
-            System.out.println("  [2] Procesar cola en ráfaga en el torno activo");
-            System.out.println("  [3] Consultar telemetría del torno y ocupación sincronizada del campus");
+            System.out.println("  [2] Procesar cola en ráfaga (delegado en Torno)");
+            System.out.println("  [3] Consultar telemetría y últimos fichajes del edificio");
             System.out.println("  [4] Diagnóstico perimetral estructurado SESE (3 tornos x 4 canales)");
-            System.out.println("  [5] Activar protocolo de evacuación de emergencia");
+            System.out.println("  [5] Activar protocolo de evacuación de emergencia del edificio");
             System.out.println("  [6] Cerrar jornada y apagar sistema");
             System.out.print("Seleccione una operación (0-6): ");
 
@@ -7239,13 +7175,14 @@ public class ControlAccesoQR {
 
             switch (opcionMenu) {
                 case 0:
-                    tornoActivo = (tornoActivo == tornoVestibulo) ? tornoNorte : tornoVestibulo;
-                    System.out.printf(">> TERMINAL CONMUTADO: Operando ahora desde Torno #%d (%s)%n",
+                    tornoActivo = (tornoActivo == tornoAulario) ? tornoTalleres : tornoAulario;
+                    System.out.printf(">> TERMINAL CONMUTADO: Operando ahora en #%d (%s)%n",
                             tornoActivo.getIdTerminal(), tornoActivo.getUbicacion());
                     break;
 
                 case 1:
-                    System.out.printf("%n--- [MODO 1: TRÁNSITO INDIVIDUAL EN TORNO #%d] ---%n", tornoActivo.getIdTerminal());
+                    System.out.printf("%n--- [MODO 1: TRÁNSITO INDIVIDUAL EN #%d (%s)] ---%n",
+                            tornoActivo.getIdTerminal(), tornoActivo.getUbicacion());
                     System.out.print("Sentido del tránsito (E = Entrada, S = Salida): ");
                     String lineaSentido = teclado.nextLine().trim().toUpperCase();
                     char sentidoTransito = lineaSentido.isEmpty() ? 'E' : lineaSentido.charAt(0);
@@ -7263,7 +7200,7 @@ public class ControlAccesoQR {
                         if (nuevoFichaje.isAutorizado()) {
                             System.out.println(">> VEREDICTO: [SALIDA AUTORIZADA] Torno exterior abierto.");
                         } else {
-                            System.err.println(">> ALERTA: Imposible autorizar salida; recinto vacío.");
+                            System.err.println(">> ALERTA: Imposible autorizar salida; edificio vacío.");
                         }
                     } else {
                         double tempVestibulo = 0.0;
@@ -7303,7 +7240,7 @@ public class ControlAccesoQR {
                         if (nuevoFichaje.esMismoSolicitante(previo)
                                 && nuevoFichaje.getSentido() == previo.getSentido()) {
                             System.out.println(">> AVISO ANTI-REBOTE: El DNI " + nuevoFichaje.getDni()
-                                    + " coincide con el tránsito anterior de este mismo torno.");
+                                    + " coincide con el tránsito anterior de este edificio.");
                         }
                     }
 
@@ -7311,7 +7248,8 @@ public class ControlAccesoQR {
                     break;
 
                 case 2:
-                    System.out.printf("%n--- [MODO 2: RÁFAGA EN TORNO #%d] ---%n", tornoActivo.getIdTerminal());
+                    System.out.printf("%n--- [MODO 2: RÁFAGA EN #%d (%s)] ---%n",
+                            tornoActivo.getIdTerminal(), tornoActivo.getUbicacion());
                     System.out.print("Personas en cola para esta ráfaga: ");
                     int personasEnCola = 0;
                     try {
@@ -7321,12 +7259,12 @@ public class ControlAccesoQR {
                     }
 
                     int restantes = tornoActivo.procesarRafaga(personasEnCola);
-                    System.out.printf(">> Estado tras ráfaga. Plazas disponibles en campus: %d | Restantes en cola: %d%n",
-                            tornoActivo.getAforoDisponibleCampus(), restantes);
+                    System.out.printf(">> Estado tras ráfaga. Plazas disponibles: %d | Restantes en cola: %d%n",
+                            tornoActivo.getAforoDisponible(), restantes);
                     break;
 
                 case 3:
-                    System.out.println("\n--- [MODO 3: MONITOR DE TELEMETRÍA SINCRONIZADA] ---");
+                    System.out.println("\n--- [MODO 3: MONITOR DE TELEMETRÍA EN VIVO] ---");
                     tornoActivo.mostrarTelemetria();
                     break;
 
@@ -7378,10 +7316,12 @@ public class ControlAccesoQR {
 
         } while (sesionActiva);
 
-        iesElCaminas.mostrarAuditoriaFinal();
-        System.out.printf("DESGLOSE TORNO #101 (Vestíbulo): %d operaciones procesadas%n", tornoVestibulo.getOperacionesLocales());
-        System.out.printf("DESGLOSE TORNO #102 (Norte):     %d operaciones procesadas%n", tornoNorte.getOperacionesLocales());
-        System.out.println("ESTADO DEL DISPOSITIVO:          Sistema multi-torno desconectado.");
+        System.out.println("\n======================================================================");
+        System.out.println("          AUDITORÍA FINAL CONSOLIDADA · IES EL CAMINÀS                ");
+        System.out.println("======================================================================");
+        System.out.printf("OBJETOS FICHAJE TOTALES (RAM): %d%n", Fichaje.getTotalFichajesCreados());
+        tornoAulario.mostrarAuditoriaFinal();
+        tornoTalleres.mostrarAuditoriaFinal();
         System.out.println("======================================================================");
 
         teclado.close();
@@ -7395,6 +7335,8 @@ public class ControlAccesoQR {
 
 #### 4. Segunda sesión: dojo de entrenamiento y katas de código
 
+*(Redactadas con instrucciones claras, directas y paso a paso).*
+
 ##### Kata 1 (Cinturón blanco). Organiza tu proyecto en 3 capas dentro de IntelliJ
 
 En lugar de tener todos tus archivos `.java` sueltos en la raíz de `src`, vas a organizarlos en las **3 capas oficiales**: **Presentación**, **Lógica de Negocio** y **Modelo**:
@@ -7406,10 +7348,10 @@ En lugar de tener todos tus archivos `.java` sueltos en la raíz de `src`, vas a
    * `es.azahartech.tuproyecto.presentacion`
 3. **Mueve cada archivo a su capa** arrastrándolo con el ratón en IntelliJ (o seleccionando el archivo y pulsando **`F6`**). Verás que IntelliJ actualiza automáticamente arriba el `package` y los `import`. Organízalo así según tu proyecto:
 
-* **Aventura conversacional.** Mete `Personaje.java` y `Objeto.java` en `.modelo`; mueve `Escena.java` a `.negocio`; y lleva `MiProyecto.java` a `.presentacion`.
-* **Motor de recomendación.** Mete `Item.java` y `Etiqueta.java` en `.modelo`; mueve `Usuario.java` a `.negocio`; y lleva `MiProyecto.java` a `.presentacion`.
-* **Simulador de físicas 2D.** Mete `Bola.java` y `EntornoFisico.java` en `.modelo`; mueve `Escenario.java` a `.negocio`; y lleva `MiProyecto.java` a `.presentacion`.
-* **Bóveda de contraseñas.** Mete `Credencial.java` en `.modelo`; mueve `PoliticaSeguridad.java` (o tu gestor de bóveda) a `.negocio`; y lleva `MiProyecto.java` a `.presentacion`.
+* **Aventura conversacional:** Mete `Personaje.java` (y `Objeto.java` si lo creaste) en `.modelo`; mueve `Escena.java` a `.negocio`; y lleva `MiProyecto.java` a `.presentacion`.
+* **Motor de recomendación:** Mete `Item.java` (y `Etiqueta.java` si la creaste) en `.modelo`; mueve `Usuario.java` a `.negocio`; y lleva `MiProyecto.java` a `.presentacion`.
+* **Simulador de físicas 2D:** Mete `Bola.java` en `.modelo`; mueve `Escenario.java` a `.negocio`; y lleva `MiProyecto.java` a `.presentacion`.
+* **Bóveda de contraseñas:** Mete `Credencial.java` en `.modelo`; mueve `PoliticaSeguridad.java` a `.negocio`; y lleva `MiProyecto.java` a `.presentacion`.
 
 4. Pulsa el botón verde de **Run** sobre `MiProyecto.java` dentro de `.presentacion` y comprueba que todo funciona exactamente igual que antes.
 
@@ -7426,7 +7368,7 @@ Ahora que tienes 3 capas separadas en carpetas distintas, haz esta comprobación
 
 ---
 
-##### Kata 3 (Cinturón negro). Empaqueta tu capa `.modelo` como librería `.jar` en IntelliJ
+##### Kata 3 (Cinturón negro). Carpetas en disco y empaquetado `.jar` en IntelliJ
 
 1. **Comprueba las carpetas reales en disco:**  
    Haz clic derecho sobre tu paquete `.modelo` en IntelliJ $\rightarrow$ **Open In** $\rightarrow$ **Explorer** (Windows) o **Finder** (Mac). Comprueba que los puntos del `package` (`es.azahartech.tuproyecto.modelo`) son en realidad subcarpetas físicas encadenadas una dentro de otra.
