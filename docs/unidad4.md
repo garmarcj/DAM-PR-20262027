@@ -7393,7 +7393,7 @@ Ahora que tienes 3 capas separadas en carpetas distintas, haz esta comprobación
 
 #### 1. Caso guía en AzaharTech
 
-Son las 15:00 h del **lunes 30 de noviembre de 2026**. En la sede de **AzaharTech** en Castellón de la Plana arranca la tercera y última semana del **Sprint 4**. Con la versión `v3.8`, las clases del **IES El Caminàs** están limpiamente organizadas en paquetes (`modelo`, `dispositivos`, `app`).
+Son las 15:00 h del **lunes 30 de noviembre de 2026**. En la sede de **AzaharTech** en Castellón de la Plana arranca la tercera y última semana del **Sprint 4: «Arquitectos de software»**. Con la versión `v3.8`, las clases del **IES El Caminàs** están limpiamente organizadas en las 3 capas oficiales (`modelo`, `negocio` y `presentacion`).
 
 Sin embargo, durante las pruebas de auditoría administrativa en conserjería, **Alba Torres** plantea una nueva necesidad operativa a **Pau Ferrer** y **Laia Claramunt**:
 
@@ -7431,7 +7431,7 @@ flowchart LR
 ```
 
 * Si `original == null`, el constructor copia debe protegerse inicializando valores seguros por defecto para evitar una `NullPointerException`.
-* Gracias al constructor copia, una clase contenedora como `Torno` puede ofrecer una **copia defensiva** (`return new Fichaje(this.ultimoFichaje);`): quien recibe esa copia puede leerla o anotarla libremente sin poner en riesgo el registro real guardado dentro del torno.
+* Gracias al constructor copia, nuestra capa de lógica de negocio (`Torno`) puede ofrecer una **copia defensiva** (`return new Fichaje(this.ultimoFichaje);`): quien recibe esa copia desde presentación puede leerla o anotarla libremente sin poner en riesgo el registro real guardado dentro del torno.
 
 ##### B. Igualdad lógica estándar: `@Override public boolean equals(Object obj)`
 
@@ -7447,7 +7447,7 @@ flowchart TD
     Paso1 -- false --> Paso2{"2. ¿Es obj un Fichaje no nulo?<br/>(obj instanceof Fichaje otro)"}
     
     Paso2 -- false --> False1(["Devuelve <b>false</b> (Es null o es otro tipo)"])
-    Paso2 -- true --> Paso3{"3. ¿Coinciden sus atributos clave?<br/>(id, sentido, autorizado, dni, nombre)"}
+    Paso2 -- true --> Paso3{"3. ¿Coinciden sus atributos clave?<br/>(id, sentido, autorizado, dni, nombre, motivo)"}
     
     Paso3 -- true --> True2(["Devuelve <b>true</b> (Mismo contenido lógico)"])
     Paso3 -- false --> False2(["Devuelve <b>false</b> (Datos distintos)"])
@@ -7479,16 +7479,16 @@ classDiagram
 
 #### 3. Evolución del caso guía a `ControlAccesoQR v3.9` (Copia e Igualdad)
 
-Evolucionamos la versión `v3.8` a la **`v3.9`**, manteniendo intacta la estructura de paquetes:
-1. **`Fichaje.java`:** Añade el **constructor copia** `public Fichaje(Fichaje original)` y sobrescribe **`@Override public boolean equals(Object obj)`**.
-2. **`Torno.java`:** Añade el método **`crearCopiaDefensivaUltimo()`**, que fabrica y devuelve un clon independiente del último fichaje guardado sin exponer el original.
-3. **`ControlAccesoQR.java` (`v3.9`):** Añade la **Opción `[6]`** para emitir y rectificar una copia de respaldo demostrando en pantalla que `copia == original` es `false`, `copia.equals(original)` es `true` antes de rectificar, y que modificar la copia mantiene intacto el original guardado en el torno (desplazando el apagado a la Opción `[7]`).
+Evolucionamos la versión `v3.8` a la **`v3.9`**, manteniendo intacta la estructura de 3 capas:
+1. **`es.azahartech.caminas.modelo.Fichaje`:** Añade el **constructor copia** `public Fichaje(Fichaje original)` y sobrescribe **`@Override public boolean equals(Object obj)`**.
+2. **`es.azahartech.caminas.negocio.Torno`:** Añade el método **`crearCopiaDefensivaUltimo()`**, que fabrica y devuelve un clon independiente del último fichaje guardado sin exponer el original.
+3. **`es.azahartech.caminas.presentacion.ControlAccesoQR` (`v3.9`):** Añade la **Opción `[6]`** para emitir y rectificar una copia de respaldo demostrando en pantalla que `copia == original` es `false`, `copia.equals(original)` es `true` antes de rectificar, y que modificar la copia mantiene intacto el original guardado en el torno (desplazando el apagado a la Opción `[7]`).
 
 ##### A. Comparativa de cambios respecto a v3.8 (`diff`)
 
 ```diff
   // =========================================================================
-  // ARCHIVO: es/azahartech/caminas/modelo/Fichaje.java
+  // CAPA MODELO: es/azahartech/caminas/modelo/Fichaje.java
   // =========================================================================
 + // CONSTRUCTOR COPIA: clona todos los atributos sin incrementar contador static
 + public Fichaje(Fichaje original) { ... }
@@ -7498,7 +7498,7 @@ Evolucionamos la versión `v3.8` a la **`v3.9`**, manteniendo intacta la estruct
 + public boolean equals(Object obj) { ... }
 
   // =========================================================================
-  // ARCHIVO: es/azahartech/caminas/dispositivos/Torno.java
+  // CAPA LÓGICA DE NEGOCIO: es/azahartech/caminas/negocio/Torno.java
   // =========================================================================
 + public Fichaje crearCopiaDefensivaUltimo() {
 +     Fichaje copia = null;
@@ -7509,9 +7509,9 @@ Evolucionamos la versión `v3.8` a la **`v3.9`**, manteniendo intacta la estruct
 + }
 
   // =========================================================================
-  // ARCHIVO: es/azahartech/caminas/app/ControlAccesoQR.java (v3.9)
+  // CAPA PRESENTACIÓN: es/azahartech/caminas/presentacion/ControlAccesoQR.java
   // =========================================================================
-+ System.out.println("  [6] Emitir copia de respaldo rectificada (Constructor Copia)");
++ System.out.println("  [6] Emitir copia de respaldo rectificada del último fichaje");
 - System.out.println("  [6] Cerrar jornada y apagar sistema");
 + System.out.println("  [7] Cerrar jornada y apagar sistema");
 ```
@@ -7522,7 +7522,7 @@ Observa cómo el constructor copia y `equals` trabajan juntos para garantizar la
 
 ```java
 // -------------------------------------------------------------------------
-// En Fichaje.java: Constructor copia e igualdad estándar
+// En modelo/Fichaje.java: Constructor copia e igualdad estándar
 // -------------------------------------------------------------------------
 public Fichaje(Fichaje original) {
     if (original != null) {
@@ -7569,7 +7569,7 @@ public boolean equals(Object obj) {
 }
 
 // -------------------------------------------------------------------------
-// En ControlAccesoQR.java (Opción 6): Comprobación en vivo
+// En presentacion/ControlAccesoQR.java (Opción 6): Comprobación en vivo
 // -------------------------------------------------------------------------
 Fichaje original = tornoActivo.getUltimoFichaje();
 Fichaje copia = tornoActivo.crearCopiaDefensivaUltimo();
@@ -7585,21 +7585,21 @@ System.out.println("Original en torno intacto:         " + original.getMotivo())
 ##### C. Código fuente completo integrado
 
 <details>
-<summary><b>🔍 Desplegar archivos completos: Fichaje.java, Campus.java, Torno.java y ControlAccesoQR.java (v3.9)</b></summary>
+<summary><b>🔍 Desplegar archivos completos en 3 capas: Fichaje.java, Torno.java y ControlAccesoQR.java (v3.9)</b></summary>
 
-**Archivo 1: `pr/src/es/azahartech/caminas/modelo/Fichaje.java`**
+**Archivo 1 (Capa Modelo): `pr/src/es/azahartech/caminas/modelo/Fichaje.java`**
 ```java
 package es.azahartech.caminas.modelo;
 
 /**
- * ENTIDAD DE DOMINIO: REGISTRO DE FICHAJE EN TORNO
+ * CAPA DE MODELO: REGISTRO DE FICHAJE EN TORNO
  * Cliente: IES El Caminàs (Castellón de la Plana)
  * Consultora: AzaharTech Software Consulting
  *
  * Versión 3.9:
  * Semana 12 (Igualdad, Javadoc y consolidación).
  * Incorpora:
- * - Constructor copia para fabricar copias independientes sin riesgo de alias.
+ * - Constructor copia para fabricar clones independientes sin riesgo de alias.
  * - Sobrescritura estándar de @Override equals(Object) usando pattern matching de Java 21.
  *
  * @author Equipo AzaharTech (Alba Torres, Pau Ferrer, Laia Claramunt)
@@ -7820,142 +7820,12 @@ public class Fichaje {
 }
 ```
 
-**Archivo 2: `pr/src/es/azahartech/caminas/modelo/Campus.java`** *(Intacto desde `v3.8`)*
+**Archivo 2 (Capa Lógica de Negocio): `pr/src/es/azahartech/caminas/negocio/Torno.java`**
 ```java
-package es.azahartech.caminas.modelo;
+package es.azahartech.caminas.negocio;
 
 /**
- * ENTIDAD DE DOMINIO: ESTADO GLOBAL DEL CAMPUS
- * Cliente: IES El Caminàs (Castellón de la Plana)
- * Consultora: AzaharTech Software Consulting
- *
- * Versión 3.8 (compatible con v3.9):
- * Centraliza el estado único compartido por todos los tornos físicos del recinto.
- *
- * @author Equipo AzaharTech (Alba Torres, Pau Ferrer, Laia Claramunt)
- * @version 3.8 (Noviembre 2026)
- * @since JDK 21 LTS
- */
-public class Campus {
-
-    private static final double FACTOR_PORCENTAJE = 100.0;
-
-    private String nombre;
-    private int aforoMaximo;
-    private int personasEnCentro;
-
-    private int totalProcesados;
-    private int totalAutorizados;
-    private int totalDenegados;
-
-    private double tempMaxima;
-    private double tempMinima;
-    private int minutosEstanciaAcumulados;
-
-    public Campus(String nombre, int aforoMaximo, int personasIniciales) {
-        this.nombre = (nombre == null || nombre.isBlank()) ? "Campus Central" : nombre.trim();
-        this.aforoMaximo = Math.max(1, aforoMaximo);
-        this.personasEnCentro = Math.max(0, Math.min(personasIniciales, this.aforoMaximo));
-
-        this.totalProcesados = 0;
-        this.totalAutorizados = 0;
-        this.totalDenegados = 0;
-
-        this.tempMaxima = -1.0;
-        this.tempMinima = 100.0;
-        this.minutosEstanciaAcumulados = 0;
-    }
-
-    public String getNombre() { return this.nombre; }
-    public int getAforoMaximo() { return this.aforoMaximo; }
-    public int getPersonasEnCentro() { return this.personasEnCentro; }
-    public int getAforoDisponible() { return this.aforoMaximo - this.personasEnCentro; }
-    public boolean hayAforoDisponible() { return this.getAforoDisponible() > 0; }
-
-    public void registrarIntentoDenegado() {
-        this.totalProcesados++;
-        this.totalDenegados++;
-    }
-
-    public void registrarEntradaExitosa(double temperatura, int minutosEstancia) {
-        this.totalProcesados++;
-        this.totalAutorizados++;
-        if (this.personasEnCentro < this.aforoMaximo) {
-            this.personasEnCentro++;
-        }
-        this.tempMaxima = Math.max(this.tempMaxima, temperatura);
-        this.tempMinima = Math.min(this.tempMinima, temperatura);
-        this.minutosEstanciaAcumulados += Math.max(0, minutosEstancia);
-    }
-
-    public boolean intentarRegistrarSalida() {
-        this.totalProcesados++;
-        boolean exito;
-        if (this.personasEnCentro > 0) {
-            this.personasEnCentro--;
-            this.totalAutorizados++;
-            exito = true;
-        } else {
-            this.totalDenegados++;
-            exito = false;
-        }
-        return exito;
-    }
-
-    public void activarEvacuacion() {
-        if (this.personasEnCentro == 0) {
-            System.out.println(">> El campus ya se encuentra completamente vacío.");
-        } else {
-            int loteSalidaSimultanea = 300;
-            int oleada = 1;
-
-            while (this.personasEnCentro > 0) {
-                int evacuadosLote = Math.min(this.personasEnCentro, loteSalidaSimultanea);
-                this.personasEnCentro -= evacuadosLote;
-                System.out.printf("  -> Oleada #%d: Desalojadas %d personas por salidas de emergencia (Ocupantes restantes: %d)%n",
-                        oleada, evacuadosLote, this.personasEnCentro);
-                oleada++;
-            }
-            System.out.println(">> CERTIFICACIÓN DE SEGURIDAD: Recinto 100% desalojado. Aforo íntegro restaurado.");
-        }
-    }
-
-    public void mostrarEstadoGlobal() {
-        double porcentajeOcupacion = ((double) this.personasEnCentro / this.aforoMaximo) * FACTOR_PORCENTAJE;
-        double estanciaMedia = this.totalAutorizados > 0
-                ? ((double) this.minutosEstanciaAcumulados / this.totalAutorizados) : 0.0;
-
-        System.out.printf("CAMPUS COMPARTIDO:        %s%n", this.nombre);
-        System.out.printf("OCUPACIÓN GLOBAL:         %d/%d personas (%6.2f %%)%n",
-                this.personasEnCentro, this.aforoMaximo, porcentajeOcupacion);
-        System.out.printf("PLAZAS LIBRES:            %d vacantes disponibles%n", this.getAforoDisponible());
-        System.out.printf("INSTANCIAS FICHAJE (RAM): %d objetos fabricados (Último ID: #%d)%n",
-                Fichaje.getTotalFichajesCreados(), Fichaje.getUltimoIdAsignado());
-        System.out.printf("PICO TÉRMICO MÁXIMO:      %.1f ºC%n", Math.max(0.0, this.tempMaxima));
-        System.out.printf("PICO TÉRMICO MÍNIMO:      %.1f ºC%n", this.tempMinima > 50.0 ? 0.0 : this.tempMinima);
-        System.out.printf("ESTANCIA PROMEDIO:        %.1f minutos (Total acumulado: %d min)%n",
-                estanciaMedia, this.minutosEstanciaAcumulados);
-    }
-
-    public void mostrarAuditoriaFinal() {
-        System.out.println("\n======================================================================");
-        System.out.printf("   AUDITORÍA FINAL GLOBAL · %s%n", this.nombre);
-        System.out.println("======================================================================");
-        System.out.printf("TOTAL OPERACIONES EN CAMPUS:   %d%n", this.totalProcesados);
-        System.out.printf("OBJETOS FICHAJE CREADOS (RAM): %d%n", Fichaje.getTotalFichajesCreados());
-        System.out.printf("ACCESOS AUTORIZADOS (TOTAL):   %d%n", this.totalAutorizados);
-        System.out.printf("ACCESOS DENEGADOS (BLOQUEO):   %d%n", this.totalDenegados);
-        System.out.printf("OCUPACIÓN FINAL REGISTRADA:    %d personas%n", this.personasEnCentro);
-    }
-}
-```
-
-**Archivo 3: `pr/src/es/azahartech/caminas/dispositivos/Torno.java`**
-```java
-package es.azahartech.caminas.dispositivos;
-
-/**
- * ENTIDAD DE NEGOCIO: TORNO DE CONTROL DE ACCESO
+ * CAPA DE LÓGICA DE NEGOCIO: GESTOR DE ACCESO EN TORNO
  * Cliente: IES El Caminàs (Castellón de la Plana)
  * Consultora: AzaharTech Software Consulting
  *
@@ -7968,7 +7838,6 @@ package es.azahartech.caminas.dispositivos;
  * @since JDK 21 LTS
  */
 
-import es.azahartech.caminas.modelo.Campus;
 import es.azahartech.caminas.modelo.Fichaje;
 import java.util.Random;
 
@@ -7977,22 +7846,38 @@ public class Torno {
     private static final String PREFIJO_CENTRO = "CAMINAS";
     private static final int BASE_TOKEN_SEGURIDAD = 1000;
     private static final int RANGO_TOKEN_SEGURIDAD = 9000;
+    private static final double FACTOR_PORCENTAJE = 100.0;
 
     private int idTerminal;
     private String ubicacion;
-    private int operacionesLocales;
+    private int aforoMaximo;
+    private int personasEnCentro;
 
-    private Campus campus;
+    private int totalProcesados;
+    private int totalAutorizados;
+    private int totalDenegados;
+
+    private double tempMaxima;
+    private double tempMinima;
+    private int minutosEstanciaAcumulados;
 
     private Fichaje ultimoFichaje;
     private Fichaje penultimoFichaje;
     private Random generadorTokens;
 
-    public Torno(int idTerminal, String ubicacion, Campus campus) {
+    public Torno(int idTerminal, String ubicacion, int aforoMaximo, int personasIniciales) {
         this.idTerminal = Math.max(1, idTerminal);
         this.ubicacion = (ubicacion == null || ubicacion.isBlank()) ? "Acceso General" : ubicacion.trim();
-        this.campus = (campus != null) ? campus : new Campus("Recinto de Respaldo", 1000, 0);
-        this.operacionesLocales = 0;
+        this.aforoMaximo = Math.max(1, aforoMaximo);
+        this.personasEnCentro = Math.max(0, Math.min(personasIniciales, this.aforoMaximo));
+
+        this.totalProcesados = 0;
+        this.totalAutorizados = 0;
+        this.totalDenegados = 0;
+
+        this.tempMaxima = -1.0;
+        this.tempMinima = 100.0;
+        this.minutosEstanciaAcumulados = 0;
 
         this.ultimoFichaje = null;
         this.penultimoFichaje = null;
@@ -8001,8 +7886,9 @@ public class Torno {
 
     public int getIdTerminal() { return this.idTerminal; }
     public String getUbicacion() { return this.ubicacion; }
-    public int getOperacionesLocales() { return this.operacionesLocales; }
-    public int getAforoDisponibleCampus() { return this.campus.getAforoDisponible(); }
+    public int getAforoMaximo() { return this.aforoMaximo; }
+    public int getPersonasEnCentro() { return this.personasEnCentro; }
+    public int getAforoDisponible() { return this.aforoMaximo - this.personasEnCentro; }
     public Fichaje getUltimoFichaje() { return this.ultimoFichaje; }
     public Fichaje getPenultimoFichaje() { return this.penultimoFichaje; }
 
@@ -8018,6 +7904,11 @@ public class Torno {
         return copia;
     }
 
+    private void registrarFichajeEnHistorial(Fichaje nuevo) {
+        this.penultimoFichaje = this.ultimoFichaje;
+        this.ultimoFichaje = nuevo;
+    }
+
     private String construirTokenQR(String dni, int idFichaje) {
         int codigoSec = BASE_TOKEN_SEGURIDAD + this.generadorTokens.nextInt(RANGO_TOKEN_SEGURIDAD);
         String token = PREFIJO_CENTRO + "-" + dni;
@@ -8027,15 +7918,21 @@ public class Torno {
         return token;
     }
 
-    private void registrarFichajeEnHistorial(Fichaje nuevo) {
-        this.penultimoFichaje = this.ultimoFichaje;
-        this.ultimoFichaje = nuevo;
-    }
-
     public Fichaje registrarSalida(String nombre) {
-        this.operacionesLocales++;
-        boolean salidaAutorizada = this.campus.intentarRegistrarSalida();
-        String motivoSalida = salidaAutorizada ? "Salida registrada" : "Recinto vacío";
+        this.totalProcesados++;
+        boolean salidaAutorizada;
+        String motivoSalida;
+
+        if (this.personasEnCentro > 0) {
+            this.personasEnCentro--;
+            this.totalAutorizados++;
+            salidaAutorizada = true;
+            motivoSalida = "Salida registrada";
+        } else {
+            this.totalDenegados++;
+            salidaAutorizada = false;
+            motivoSalida = "Recinto vacío";
+        }
 
         Fichaje nuevoFichaje = new Fichaje(nombre, 'S', salidaAutorizada, motivoSalida);
         this.registrarFichajeEnHistorial(nuevoFichaje);
@@ -8044,27 +7941,31 @@ public class Torno {
 
     public Fichaje registrarEntrada(String dni, String nombre, char perfil,
                                     double temperatura, boolean datosSintacticamenteOk, String motivoError) {
-        this.operacionesLocales++;
+        this.totalProcesados++;
         boolean accesoConcedido = false;
         String motivoFinal = motivoError;
 
         if (!datosSintacticamenteOk) {
-            this.campus.registrarIntentoDenegado();
+            this.totalDenegados++;
         } else if (!Fichaje.esTemperaturaSegura(temperatura)) {
             motivoFinal = "Temperatura anómala.";
-            this.campus.registrarIntentoDenegado();
-        } else if (!this.campus.hayAforoDisponible()) {
+            this.totalDenegados++;
+        } else if (this.getAforoDisponible() <= 0) {
             motivoFinal = "Aforo completo.";
-            this.campus.registrarIntentoDenegado();
+            this.totalDenegados++;
         } else if (!Fichaje.esDniValido(dni)) {
             motivoFinal = "DNI no reglamentario.";
-            this.campus.registrarIntentoDenegado();
+            this.totalDenegados++;
         } else if (!Fichaje.esPerfilValido(perfil)) {
             motivoFinal = "Perfil no catalogado.";
-            this.campus.registrarIntentoDenegado();
+            this.totalDenegados++;
         } else {
             accesoConcedido = true;
-            this.campus.registrarEntradaExitosa(temperatura, 360);
+            this.totalAutorizados++;
+            this.personasEnCentro++;
+            this.tempMaxima = Math.max(this.tempMaxima, temperatura);
+            this.tempMinima = Math.min(this.tempMinima, temperatura);
+            this.minutosEstanciaAcumulados += 360;
             motivoFinal = "Acceso concedido";
         }
 
@@ -8079,16 +7980,20 @@ public class Torno {
     public int procesarRafaga(int personasEnCola) {
         boolean vetoJudicialDetectado = false;
 
-        while (personasEnCola > 0 && this.campus.hayAforoDisponible() && !vetoJudicialDetectado) {
+        while (personasEnCola > 0 && this.getAforoDisponible() > 0 && !vetoJudicialDetectado) {
             if (Fichaje.getUltimoIdAsignado() == 1044) {
                 System.out.println(">> [ALERTA JUDICIAL]: Credencial #1044 bloqueada. Suspendiendo cola en cabecera...");
                 vetoJudicialDetectado = true;
             } else {
-                this.operacionesLocales++;
+                this.totalProcesados++;
+                this.totalAutorizados++;
+                this.personasEnCentro++;
                 personasEnCola--;
 
                 double tempSimulada = 36.4 + (this.generadorTokens.nextDouble() * 0.5);
-                this.campus.registrarEntradaExitosa(tempSimulada, 360);
+                this.tempMaxima = Math.max(this.tempMaxima, tempSimulada);
+                this.tempMinima = Math.min(this.tempMinima, tempSimulada);
+                this.minutosEstanciaAcumulados += 360;
 
                 Fichaje fRafaga = new Fichaje("N/D", "USUARIO RÁFAGA", 'E', 'E',
                         tempSimulada, true, "Paso automático en ráfaga", "CAMINAS-BURST");
@@ -8099,35 +8004,72 @@ public class Torno {
     }
 
     public void activarEvacuacion() {
-        this.campus.activarEvacuacion();
+        if (this.personasEnCentro == 0) {
+            System.out.println(">> El edificio ya se encuentra completamente vacío.");
+        } else {
+            int loteSalidaSimultanea = 300;
+            int oleada = 1;
+
+            while (this.personasEnCentro > 0) {
+                int evacuadosLote = Math.min(this.personasEnCentro, loteSalidaSimultanea);
+                this.personasEnCentro -= evacuadosLote;
+                System.out.printf("  -> Oleada #%d: Desalojadas %d personas por salidas de emergencia (Ocupantes restantes: %d)%n",
+                        oleada, evacuadosLote, this.personasEnCentro);
+                oleada++;
+            }
+            System.out.println(">> CERTIFICACIÓN DE SEGURIDAD: Edificio 100% desalojado. Aforo íntegro restaurado.");
+        }
     }
 
     public void mostrarTelemetria() {
-        System.out.printf("TORNO ACTIVO:             #%d (%s) | Operaciones locales: %d%n",
-                this.idTerminal, this.ubicacion, this.operacionesLocales);
-        this.campus.mostrarEstadoGlobal();
+        double porcentajeOcupacion = ((double) this.personasEnCentro / this.aforoMaximo) * FACTOR_PORCENTAJE;
+        double estanciaMedia = this.totalAutorizados > 0
+                ? ((double) this.minutosEstanciaAcumulados / this.totalAutorizados) : 0.0;
+
+        System.out.printf("EDIFICIO / TORNO:         #%d (%s)%n", this.idTerminal, this.ubicacion);
+        System.out.printf("OCUPACIÓN ACTUAL:         %d/%d personas (%6.2f %%)%n",
+                this.personasEnCentro, this.aforoMaximo, porcentajeOcupacion);
+        System.out.printf("PLAZAS LIBRES:            %d vacantes disponibles%n", this.getAforoDisponible());
+        System.out.printf("OPERACIONES EN EDIFICIO:  %d totales (%d autorizadas, %d denegadas)%n",
+                this.totalProcesados, this.totalAutorizados, this.totalDenegados);
+        System.out.printf("INSTANCIAS FICHAJE (RAM): %d objetos totales en el sistema (Último ID: #%d)%n",
+                Fichaje.getTotalFichajesCreados(), Fichaje.getUltimoIdAsignado());
+        System.out.printf("PICO TÉRMICO MÁXIMO:      %.1f ºC%n", Math.max(0.0, this.tempMaxima));
+        System.out.printf("PICO TÉRMICO MÍNIMO:      %.1f ºC%n", this.tempMinima > 50.0 ? 0.0 : this.tempMinima);
+        System.out.printf("ESTANCIA PROMEDIO:        %.1f minutos (Total acumulado: %d min)%n",
+                estanciaMedia, this.minutosEstanciaAcumulados);
 
         if (this.ultimoFichaje != null) {
             System.out.println("ÚLTIMO EN ESTE TORNO:     " + this.ultimoFichaje);
         } else {
-            System.out.println("ÚLTIMO EN ESTE TORNO:     (sin registros en este terminal)");
+            System.out.println("ÚLTIMO EN ESTE TORNO:     (sin registros en este edificio)");
         }
 
         if (this.penultimoFichaje != null) {
             System.out.println("PENÚLTIMO EN ESTE TORNO:  " + this.penultimoFichaje);
         } else {
-            System.out.println("PENÚLTIMO EN ESTE TORNO:  (sin registros en este terminal)");
+            System.out.println("PENÚLTIMO EN ESTE TORNO:  (sin registros en este edificio)");
         }
+    }
+
+    public void mostrarAuditoriaFinal() {
+        System.out.println("\n----------------------------------------------------------------------");
+        System.out.printf("   AUDITORÍA FINAL · TORNO #%d (%s)%n", this.idTerminal, this.ubicacion);
+        System.out.println("----------------------------------------------------------------------");
+        System.out.printf("TOTAL OPERACIONES:        %d%n", this.totalProcesados);
+        System.out.printf("ACCESOS AUTORIZADOS:      %d%n", this.totalAutorizados);
+        System.out.printf("ACCESOS DENEGADOS:        %d%n", this.totalDenegados);
+        System.out.printf("OCUPACIÓN FINAL:          %d/%d personas%n", this.personasEnCentro, this.aforoMaximo);
     }
 }
 ```
 
-**Archivo 4: `pr/src/es/azahartech/caminas/app/ControlAccesoQR.java`**
+**Archivo 3 (Capa Presentación): `pr/src/es/azahartech/caminas/presentacion/ControlAccesoQR.java`**
 ```java
-package es.azahartech.caminas.app;
+package es.azahartech.caminas.presentacion;
 
 /**
- * SISTEMA DE CONTROL DE ASISTENCIA POR CÓDIGO QR
+ * CAPA DE PRESENTACIÓN: INTERFAZ DE CONSOLA MULTI-EDIFICIO
  * Cliente: IES El Caminàs (Castellón de la Plana)
  * Consultora: AzaharTech Software Consulting
  * 
@@ -8135,7 +8077,7 @@ package es.azahartech.caminas.app;
  * Semana 12 (Igualdad, Javadoc y consolidación).
  * Incorpora la Opción [6] para emitir copias de respaldo rectificadas mediante el
  * constructor copia y verificar la diferencia entre == y @Override equals(Object).
- * Mantiene cumplimiento estricto del principio SESE y blindaje try-catch.
+ * Mantiene la arquitectura en 3 capas, principio SESE y blindaje try-catch.
  * 
  * @author Equipo AzaharTech (Alba Torres, Pau Ferrer, Laia Claramunt)
  * @version 3.9 (Noviembre 2026)
@@ -8143,9 +8085,8 @@ package es.azahartech.caminas.app;
  * 
  */
 
-import es.azahartech.caminas.dispositivos.Torno;
-import es.azahartech.caminas.modelo.Campus;
 import es.azahartech.caminas.modelo.Fichaje;
+import es.azahartech.caminas.negocio.Torno;
 import java.util.Scanner;
 import java.time.LocalDate;
 
@@ -8159,17 +8100,16 @@ public class ControlAccesoQR {
         Scanner teclado = new Scanner(System.in);
         LocalDate fechaActual = LocalDate.now();
 
-        Campus iesElCaminas = new Campus(NOMBRE_CENTRO, 1200, 1190);
-        Torno tornoVestibulo = new Torno(101, "Vestíbulo Principal", iesElCaminas);
-        Torno tornoNorte = new Torno(102, "Puerta Norte Ciclos", iesElCaminas);
+        Torno tornoAulario = new Torno(101, "Edificio Aulario", 1200, 1190);
+        Torno tornoTalleres = new Torno(102, "Edificio Talleres", 400, 350);
 
-        Torno tornoActivo = tornoVestibulo;
+        Torno tornoActivo = tornoAulario;
         boolean sesionActiva = true;
 
         System.out.println("======================================================================");
-        System.out.println("   AZAHARTECH · CONTROL MULTI-TORNO EMPAQUETADO - IES EL CAMINÀS      ");
+        System.out.println("   AZAHARTECH · CONTROL MULTI-EDIFICIO EN 3 CAPAS - IES EL CAMINÀS    ");
         System.out.println("   Versión 3.9 (Sprint 4: Constructor Copia e Igualdad equals)        ");
-        System.out.println("   Fecha de sesión: " + fechaActual);
+        System.out.println("   Fecha de sesión: " + fechaActual + " | Centro: " + NOMBRE_CENTRO);
         System.out.println("======================================================================");
 
         do {
@@ -8177,12 +8117,12 @@ public class ControlAccesoQR {
             System.out.printf("   PANEL DE OPERACIONES · TORNO ACTIVO: #%d (%s)%n",
                     tornoActivo.getIdTerminal(), tornoActivo.getUbicacion());
             System.out.println("----------------------------------------------------------------------");
-            System.out.println("  [0] Conmutar de torno activo (#101 Vestíbulo <-> #102 Puerta Norte)");
+            System.out.println("  [0] Conmutar de edificio (#101 Aulario <-> #102 Talleres)");
             System.out.println("  [1] Registrar tránsito individual (Entrada / Salida)");
-            System.out.println("  [2] Procesar cola en ráfaga en el torno activo");
-            System.out.println("  [3] Consultar telemetría del torno y ocupación sincronizada del campus");
+            System.out.println("  [2] Procesar cola en ráfaga (delegado en Torno)");
+            System.out.println("  [3] Consultar telemetría y últimos fichajes del edificio");
             System.out.println("  [4] Diagnóstico perimetral estructurado SESE (3 tornos x 4 canales)");
-            System.out.println("  [5] Activar protocolo de evacuación de emergencia");
+            System.out.println("  [5] Activar protocolo de evacuación de emergencia del edificio");
             System.out.println("  [6] Emitir copia de respaldo rectificada del último fichaje");
             System.out.println("  [7] Cerrar jornada y apagar sistema");
             System.out.print("Seleccione una operación (0-7): ");
@@ -8196,13 +8136,14 @@ public class ControlAccesoQR {
 
             switch (opcionMenu) {
                 case 0:
-                    tornoActivo = (tornoActivo == tornoVestibulo) ? tornoNorte : tornoVestibulo;
-                    System.out.printf(">> TERMINAL CONMUTADO: Operando ahora desde Torno #%d (%s)%n",
+                    tornoActivo = (tornoActivo == tornoAulario) ? tornoTalleres : tornoAulario;
+                    System.out.printf(">> TERMINAL CONMUTADO: Operando ahora en #%d (%s)%n",
                             tornoActivo.getIdTerminal(), tornoActivo.getUbicacion());
                     break;
 
                 case 1:
-                    System.out.printf("%n--- [MODO 1: TRÁNSITO INDIVIDUAL EN TORNO #%d] ---%n", tornoActivo.getIdTerminal());
+                    System.out.printf("%n--- [MODO 1: TRÁNSITO INDIVIDUAL EN #%d (%s)] ---%n",
+                            tornoActivo.getIdTerminal(), tornoActivo.getUbicacion());
                     System.out.print("Sentido del tránsito (E = Entrada, S = Salida): ");
                     String lineaSentido = teclado.nextLine().trim().toUpperCase();
                     char sentidoTransito = lineaSentido.isEmpty() ? 'E' : lineaSentido.charAt(0);
@@ -8220,7 +8161,7 @@ public class ControlAccesoQR {
                         if (nuevoFichaje.isAutorizado()) {
                             System.out.println(">> VEREDICTO: [SALIDA AUTORIZADA] Torno exterior abierto.");
                         } else {
-                            System.err.println(">> ALERTA: Imposible autorizar salida; recinto vacío.");
+                            System.err.println(">> ALERTA: Imposible autorizar salida; edificio vacío.");
                         }
                     } else {
                         double tempVestibulo = 0.0;
@@ -8260,7 +8201,7 @@ public class ControlAccesoQR {
                         if (nuevoFichaje.esMismoSolicitante(previo)
                                 && nuevoFichaje.getSentido() == previo.getSentido()) {
                             System.out.println(">> AVISO ANTI-REBOTE: El DNI " + nuevoFichaje.getDni()
-                                    + " coincide con el tránsito anterior de este mismo torno.");
+                                    + " coincide con el tránsito anterior de este edificio.");
                         }
                     }
 
@@ -8268,7 +8209,8 @@ public class ControlAccesoQR {
                     break;
 
                 case 2:
-                    System.out.printf("%n--- [MODO 2: RÁFAGA EN TORNO #%d] ---%n", tornoActivo.getIdTerminal());
+                    System.out.printf("%n--- [MODO 2: RÁFAGA EN #%d (%s)] ---%n",
+                            tornoActivo.getIdTerminal(), tornoActivo.getUbicacion());
                     System.out.print("Personas en cola para esta ráfaga: ");
                     int personasEnCola = 0;
                     try {
@@ -8278,12 +8220,12 @@ public class ControlAccesoQR {
                     }
 
                     int restantes = tornoActivo.procesarRafaga(personasEnCola);
-                    System.out.printf(">> Estado tras ráfaga. Plazas disponibles en campus: %d | Restantes en cola: %d%n",
-                            tornoActivo.getAforoDisponibleCampus(), restantes);
+                    System.out.printf(">> Estado tras ráfaga. Plazas disponibles: %d | Restantes en cola: %d%n",
+                            tornoActivo.getAforoDisponible(), restantes);
                     break;
 
                 case 3:
-                    System.out.println("\n--- [MODO 3: MONITOR DE TELEMETRÍA SINCRONIZADA] ---");
+                    System.out.println("\n--- [MODO 3: MONITOR DE TELEMETRÍA EN VIVO] ---");
                     tornoActivo.mostrarTelemetria();
                     break;
 
@@ -8358,10 +8300,12 @@ public class ControlAccesoQR {
 
         } while (sesionActiva);
 
-        iesElCaminas.mostrarAuditoriaFinal();
-        System.out.printf("DESGLOSE TORNO #101 (Vestíbulo): %d operaciones procesadas%n", tornoVestibulo.getOperacionesLocales());
-        System.out.printf("DESGLOSE TORNO #102 (Norte):     %d operaciones procesadas%n", tornoNorte.getOperacionesLocales());
-        System.out.println("ESTADO DEL DISPOSITIVO:          Sistema multi-torno desconectado.");
+        System.out.println("\n======================================================================");
+        System.out.println("          AUDITORÍA FINAL CONSOLIDADA · IES EL CAMINÀS                ");
+        System.out.println("======================================================================");
+        System.out.printf("OBJETOS FICHAJE TOTALES (RAM): %d%n", Fichaje.getTotalFichajesCreados());
+        tornoAulario.mostrarAuditoriaFinal();
+        tornoTalleres.mostrarAuditoriaFinal();
         System.out.println("======================================================================");
 
         teclado.close();
@@ -8383,7 +8327,7 @@ Abre tu clase entidad dentro del paquete `.modelo` (`Personaje`, `Item`, `Bola` 
 1. Escribe un **constructor copia** que reciba otro objeto de su misma clase (`public TuClase(TuClase original)`). Comprueba con `if (original != null)` que no sea nulo y copia todos sus datos en `this`.
 2. Escribe el método estándar `@Override public boolean equals(Object obj)` comprobando `this == obj` y `else if (obj instanceof TuClase otro)` para comparar sus atributos reales.
 
-Después, ve a `MiProyecto.java` (en `.app`) y haz esta comprobación según tu proyecto:
+Después, ve a `MiProyecto.java` (en `.presentacion`) y haz esta comprobación según tu proyecto:
 
 * **Aventura conversacional (`Personaje.java`):** Crea un héroe, fabrícale un clon exacto con `new Personaje(heroe)`, y comprueba por pantalla que `heroe == clon` da **`false`** mientras que `heroe.equals(clon)` da **`true`**. Después quítale 20 puntos de vida solo al `clon` usando su *setter*, y comprueba que el `heroe` original sigue intacto (y ahora `equals` da `false`).
 * **Motor de recomendación (`Item.java`):** Crea un ítem, fabrícale una copia exacta con `new Item(item1)`, comprueba por pantalla que `item1 == copia` da **`false`** y `item1.equals(copia)` da **`true`**. Cambia la valoración solo en `copia` y verifica que `item1` conserva su nota original.
@@ -8403,13 +8347,13 @@ Haz estas dos comprobaciones rápidas en `MiProyecto.java` para asegurarte de qu
 
 ---
 
-##### Kata 3 (Cinturón negro). Protege tu clase contenedora devolviendo una copia segura
+##### Kata 3 (Cinturón negro). Protege tu capa `.negocio` devolviendo una copia segura
 
-Cuando tu clase contenedora (`Escena`, `Usuario`, `Escenario` o `PoliticaSeguridad`) tiene un *getter* que devuelve un objeto guardado dentro (como `getUltimoItem()` o `getBola()`), si devuelve la flecha directa del objeto original, cualquiera desde `main` puede modificar ese objeto a espaldas del contenedor:
+Cuando tu clase en `.negocio` (`Escena`, `Usuario`, `Escenario` o `PoliticaSeguridad`) tiene un *getter* que devuelve un objeto guardado dentro (como `getUltimoItem()` o `getBolaPrincipal()`), si devuelve la flecha directa del objeto original, cualquiera desde `.presentacion` puede modificar ese objeto a espaldas de la lógica de negocio:
 
-1. En tu clase contenedora, crea un método nuevo llamado **`obtenerCopiaSegura()`** (por ejemplo, `obtenerCopiaUltimoItem()` o `obtenerCopiaHeroe()`).
+1. En tu clase de `.negocio`, crea un método nuevo llamado **`obtenerCopiaSegura()`** (por ejemplo, `obtenerCopiaUltimoItem()` o `obtenerCopiaHeroe()`).
 2. Dentro de ese método, comprueba con `if` que el objeto guardado no sea `null` y devuelve **`new TuEntidad(this.tuObjeto)`** usando tu constructor copia.
-3. En `MiProyecto.java`, pide esa copia segura, cámbiale un dato con un *setter* y muestra después el objeto que sigue guardado dentro de tu contenedor. Comprueba que el original interno **no se ha modificado**.
+3. En `MiProyecto.java` (en `.presentacion`), pide esa copia segura, cámbiale un dato con un *setter* y muestra después el objeto que sigue guardado dentro de tu clase de `.negocio`. Comprueba que el original interno **no se ha modificado**.
 
 ---
 
@@ -8419,11 +8363,11 @@ Cuando tu clase contenedora (`Escena`, `Usuario`, `Escenario` o `PoliticaSegurid
 
 #### 1. Caso guía en AzaharTech
 
-Son las 15:00 h del **martes 1 de diciembre de 2026**. En las oficinas de **AzaharTech** en Castellón de la Plana, el equipo encara la recta final del **Sprint 4**. Con la versión `v3.9`, el sistema multi-torno del **IES El Caminàs** cuenta con arquitectura empaquetada, agregación en `Campus`, constructor copia defensivo e igualdad estándar con `equals`.
+Son las 15:00 h del **martes 1 de diciembre de 2026**. En la sede de **AzaharTech** en Castellón de la Plana, el equipo encara la recta final del **Sprint 4: «Arquitectos de software»**. Con la versión `v3.9`, el sistema multi-edificio del **IES El Caminàs** está organizado en 3 capas (`modelo`, `negocio` y `presentacion`), protegido con constructor copia defensivo e igualdad estándar con `equals`.
 
 Sin embargo, durante la reunión de coordinación previa al Sprint 5 (cuando empezarán a trabajar en equipo), **Laia Claramunt** plantea un problema de comunicación técnica a **Alba Torres** y **Pau Ferrer**:
 
-> *«Equipo: en enero pasaréis a trabajar en equipos de consultoría compartiendo código entre varios desarrolladores. Si un compañero de otro paquete importa vuestra clase `Torno` o `Fichaje` y coloca el cursor sobre `torno.registrarEntrada(...)` en IntelliJ, ¿cómo sabe qué valores espera cada parámetro, qué rango de temperatura es válido o qué devuelve exactamente el método si no está leyendo el código interno?*
+> *«Equipo: en enero pasaréis a trabajar en equipos compartiendo código entre varios desarrolladores. Si un compañero desde la capa `presentacion` escribe `tornoActivo.registrarEntrada(...)` en IntelliJ, ¿cómo sabe qué valores espera cada parámetro, qué rango de temperatura es válido o qué devuelve exactamente el método si no está abriendo el archivo interno de `negocio`?*
 >
 > *Hasta ahora hemos puesto breves comentarios sueltos en algunos métodos, pero la mayoría de constructores, getters, setters y métodos de negocio carecen de etiquetas formales **`@param`** y **`@return`**. Tampoco hemos generado nunca la documentación web navegable del proyecto.*
 >
@@ -8446,7 +8390,7 @@ flowchart TD
 
 ##### A. Anatomía y etiquetas principales de Javadoc
 
-Un comentario Javadoc válido comienza con `/**`, continúa con un asterisco alineado al inicio de cada línea y termina con `*/`. Se estructura en dos partes: **descripción inicial** (cuya primera frase, terminada en punto, aparece en las tablas resumen del HTML) y **etiquetas** (*tags*).
+Un comentario Javadoc válido comienza con `/**`, continúa con un asterisco alineado al inicio de cada línea y termina con `*/`. Se estructura en dos partes: **descripción inicial** (cuya primera frase, terminada en punto, aparece en los resúmenes del HTML) y **etiquetas** (*tags*).
 
 ```mermaid
 flowchart LR
@@ -8465,7 +8409,7 @@ flowchart LR
 flowchart LR
     Codigo["Archivos .java documentados<br/>(/** ... @param ... @return */)"] --> IDE["<b>Ayuda instantánea en IntelliJ</b><br/>Al pulsar Ctrl + Q sobre cualquier<br/>llamada aparece la ficha formateada"]
     Codigo --> Herramienta["<b>Herramienta javadoc (JDK)</b><br/>Tools -> Generate JavaDoc..."]
-    Herramienta --> Web["<b>Portal Web HTML estático</b><br/>index.html navegable por paquetes,<br/>clases, constructores y enlaces {@link}"]
+    Herramienta --> Web["<b>Portal Web HTML estático</b><br/>index.html navegable por capas,<br/>clases, constructores y enlaces {@link}"]
 ```
 
 ##### C. Reglas de oro de estilo Javadoc en AzaharTech
@@ -8479,18 +8423,18 @@ flowchart LR
 
 #### 3. Evolución del caso guía a `ControlAccesoQR v3.10` (API Documentada)
 
-Evolucionamos el proyecto de la versión `v3.9` a la **`v3.10`**. La lógica funcional permanece intacta y estable, mientras blindamos documentalmente toda la interfaz pública de las cuatro clases (`Fichaje`, `Campus`, `Torno` y `ControlAccesoQR`) con bloques Javadoc completos, etiquetas `@param`, `@return`, `{@code}` y enlaces cruzados `{@link}` listos para generar HTML sin ninguna advertencia.
+Evolucionamos el proyecto de la versión `v3.9` a la **`v3.10`**. La lógica funcional permanece intacta y estable, mientras blindamos documentalmente toda la interfaz pública de nuestras tres capas (`Fichaje`, `Torno` y `ControlAccesoQR`) con bloques Javadoc completos, etiquetas `@param`, `@return`, `{@code}` y enlaces cruzados `{@link}` listos para generar HTML sin ninguna advertencia.
 
 ##### A. Comparativa de cambios respecto a v3.9 (`diff`)
 
 ```diff
   // =========================================================================
-  // ARCHIVO: es/azahartech/caminas/dispositivos/Torno.java (Ejemplo Javadoc)
+  // CAPA LÓGICA DE NEGOCIO: es/azahartech/caminas/negocio/Torno.java
   // =========================================================================
 + /**
 +  * Evalúa todas las reglas de acceso de una entrada mediante {@link Fichaje},
-+  * actualiza la ocupación del {@link Campus} compartido y registra la instancia
-+  * resultante en el historial reciente del torno.
++  * actualiza la ocupación del edificio si procede y almacena la instancia
++  * resultante en el historial reciente de este torno.
 +  *
 +  * @param dni                    Documento identificativo del solicitante.
 +  * @param nombre                 Nombre completo normalizado de la persona.
@@ -8506,7 +8450,7 @@ Evolucionamos el proyecto de la versión `v3.9` a la **`v3.10`**. La lógica fun
 
 ##### B. Foco en la novedad: contrato Javadoc completo y enlaces `{@link}`
 
-Observa cómo al documentar con `{@link ...}` y `{@code ...}` se construye una documentación navegable entre los paquetes `.modelo` y `.dispositivos`:
+Observa cómo al documentar con `{@link ...}` y `{@code ...}` se construye una documentación navegable entre las capas `.modelo` y `.negocio`:
 
 ```java
 /**
@@ -8529,9 +8473,9 @@ public Fichaje crearCopiaDefensivaUltimo() {
 ##### C. Código fuente completo integrado
 
 <details>
-<summary><b>🔍 Desplegar archivos documentados: Fichaje.java, Campus.java, Torno.java y ControlAccesoQR.java (v3.10)</b></summary>
+<summary><b>🔍 Desplegar archivos documentados en 3 capas: Fichaje.java, Torno.java y ControlAccesoQR.java (v3.10)</b></summary>
 
-**Archivo 1: `pr/src/es/azahartech/caminas/modelo/Fichaje.java`**
+**Archivo 1 (Capa Modelo): `pr/src/es/azahartech/caminas/modelo/Fichaje.java`**
 ```java
 package es.azahartech.caminas.modelo;
 
@@ -8607,7 +8551,7 @@ public class Fichaje {
      * Constructor sobrecargado simplificado para tránsitos de salida ({@code 'S'}).
      * Delega en el constructor maestro asignando valores neutros a los campos no requeridos.
      *
-     * @param nombre     Nombre completo de la persona que abandona el campus.
+     * @param nombre     Nombre completo de la persona que abandona el edificio.
      * @param sentido    Sentido del tránsito (generalmente {@code 'S'}).
      * @param autorizado {@code true} si la salida pudo efectuarse; {@code false} en caso contrario.
      * @param motivo     Observación resultante de la operación de salida.
@@ -8941,212 +8885,19 @@ public class Fichaje {
 }
 ```
 
-**Archivo 2: `pr/src/es/azahartech/caminas/modelo/Campus.java`**
+**Archivo 2 (Capa Lógica de Negocio): `pr/src/es/azahartech/caminas/negocio/Torno.java`**
 ```java
-package es.azahartech.caminas.modelo;
+package es.azahartech.caminas.negocio;
 
-/**
- * Entidad de dominio que centraliza el estado global compartido del campus educativo.
- * <p>
- * Diseñada para ser compartida por agregación entre múltiples instancias de
- * {@code Torno}, garantizando un control sincronizado de aforo, picos térmicos
- * y evacuación de emergencia.
- * </p>
- *
- * @author Equipo AzaharTech (Alba Torres, Pau Ferrer, Laia Claramunt)
- * @version 3.10 (Diciembre 2026)
- * @since JDK 21 LTS
- */
-public class Campus {
-
-    private static final double FACTOR_PORCENTAJE = 100.0;
-
-    private String nombre;
-    private int aforoMaximo;
-    private int personasEnCentro;
-
-    private int totalProcesados;
-    private int totalAutorizados;
-    private int totalDenegados;
-
-    private double tempMaxima;
-    private double tempMinima;
-    private int minutosEstanciaAcumulados;
-
-    /**
-     * Inicializa el estado global del campus con una capacidad y ocupación inicial dadas.
-     *
-     * @param nombre            Denominación oficial del recinto educativo.
-     * @param aforoMaximo       Capacidad máxima legal de personas admitidas simultáneamente.
-     * @param personasIniciales Ocupación de partida al arrancar la jornada (acotada al aforo).
-     */
-    public Campus(String nombre, int aforoMaximo, int personasIniciales) {
-        this.nombre = (nombre == null || nombre.isBlank()) ? "Campus Central" : nombre.trim();
-        this.aforoMaximo = Math.max(1, aforoMaximo);
-        this.personasEnCentro = Math.max(0, Math.min(personasIniciales, this.aforoMaximo));
-
-        this.totalProcesados = 0;
-        this.totalAutorizados = 0;
-        this.totalDenegados = 0;
-
-        this.tempMaxima = -1.0;
-        this.tempMinima = 100.0;
-        this.minutosEstanciaAcumulados = 0;
-    }
-
-    /**
-     * Obtiene el nombre oficial del campus.
-     *
-     * @return Nombre del centro educativo.
-     */
-    public String getNombre() { return this.nombre; }
-
-    /**
-     * Obtiene el límite máximo de aforo del recinto.
-     *
-     * @return Plazas totales disponibles.
-     */
-    public int getAforoMaximo() { return this.aforoMaximo; }
-
-    /**
-     * Consulta cuántas personas se encuentran actualmente dentro del recinto.
-     *
-     * @return Número actual de ocupantes.
-     */
-    public int getPersonasEnCentro() { return this.personasEnCentro; }
-
-    /**
-     * Calcula las plazas libres disponibles en este instante.
-     *
-     * @return Diferencia entre {@link #getAforoMaximo()} y {@link #getPersonasEnCentro()}.
-     */
-    public int getAforoDisponible() { return this.aforoMaximo - this.personasEnCentro; }
-
-    /**
-     * Comprueba si queda al menos una plaza libre para autorizar una nueva entrada.
-     *
-     * @return {@code true} si hay aforo disponible; {@code false} si el recinto está completo.
-     */
-    public boolean hayAforoDisponible() { return this.getAforoDisponible() > 0; }
-
-    /**
-     * Incrementa los contadores globales contabilizando un intento de tránsito denegado.
-     */
-    public void registrarIntentoDenegado() {
-        this.totalProcesados++;
-        this.totalDenegados++;
-    }
-
-    /**
-     * Registra una entrada autorizada, incrementando la ocupación global y actualizando
-     * los extremos térmicos y los minutos de estancia acumulados.
-     *
-     * @param temperatura     Temperatura registrada en el acceso (en ºC).
-     * @param minutosEstancia Duración prevista de la estancia para cálculo de promedios.
-     */
-    public void registrarEntradaExitosa(double temperatura, int minutosEstancia) {
-        this.totalProcesados++;
-        this.totalAutorizados++;
-        if (this.personasEnCentro < this.aforoMaximo) {
-            this.personasEnCentro++;
-        }
-        this.tempMaxima = Math.max(this.tempMaxima, temperatura);
-        this.tempMinima = Math.min(this.tempMinima, temperatura);
-        this.minutosEstanciaAcumulados += Math.max(0, minutosEstancia);
-    }
-
-    /**
-     * Intenta registrar la salida de una persona aplicando protección contra subdesbordamiento.
-     *
-     * @return {@code true} si había ocupantes y se decrementó el aforo;
-     *         {@code false} si el recinto ya figuraba vacío.
-     */
-    public boolean intentarRegistrarSalida() {
-        this.totalProcesados++;
-        boolean exito;
-        if (this.personasEnCentro > 0) {
-            this.personasEnCentro--;
-            this.totalAutorizados++;
-            exito = true;
-        } else {
-            this.totalDenegados++;
-            exito = false;
-        }
-        return exito;
-    }
-
-    /**
-     * Ejecuta el protocolo de vaciado progresivo de emergencia hasta llevar el aforo ocupado a cero.
-     */
-    public void activarEvacuacion() {
-        if (this.personasEnCentro == 0) {
-            System.out.println(">> El campus ya se encuentra completamente vacío.");
-        } else {
-            int loteSalidaSimultanea = 300;
-            int oleada = 1;
-
-            while (this.personasEnCentro > 0) {
-                int evacuadosLote = Math.min(this.personasEnCentro, loteSalidaSimultanea);
-                this.personasEnCentro -= evacuadosLote;
-                System.out.printf("  -> Oleada #%d: Desalojadas %d personas por salidas de emergencia (Ocupantes restantes: %d)%n",
-                        oleada, evacuadosLote, this.personasEnCentro);
-                oleada++;
-            }
-            System.out.println(">> CERTIFICACIÓN DE SEGURIDAD: Recinto 100% desalojado. Aforo íntegro restaurado.");
-        }
-    }
-
-    /**
-     * Imprime por consola el informe de telemetría global en vivo del campus,
-     * incluyendo la cuenta global de instancias {@link Fichaje} en memoria.
-     */
-    public void mostrarEstadoGlobal() {
-        double porcentajeOcupacion = ((double) this.personasEnCentro / this.aforoMaximo) * FACTOR_PORCENTAJE;
-        double estanciaMedia = this.totalAutorizados > 0
-                ? ((double) this.minutosEstanciaAcumulados / this.totalAutorizados) : 0.0;
-
-        System.out.printf("CAMPUS COMPARTIDO:        %s%n", this.nombre);
-        System.out.printf("OCUPACIÓN GLOBAL:         %d/%d personas (%6.2f %%)%n",
-                this.personasEnCentro, this.aforoMaximo, porcentajeOcupacion);
-        System.out.printf("PLAZAS LIBRES:            %d vacantes disponibles%n", this.getAforoDisponible());
-        System.out.printf("INSTANCIAS FICHAJE (RAM): %d objetos fabricados (Último ID: #%d)%n",
-                Fichaje.getTotalFichajesCreados(), Fichaje.getUltimoIdAsignado());
-        System.out.printf("PICO TÉRMICO MÁXIMO:      %.1f ºC%n", Math.max(0.0, this.tempMaxima));
-        System.out.printf("PICO TÉRMICO MÍNIMO:      %.1f ºC%n", this.tempMinima > 50.0 ? 0.0 : this.tempMinima);
-        System.out.printf("ESTANCIA PROMEDIO:        %.1f minutos (Total acumulado: %d min)%n",
-                estanciaMedia, this.minutosEstanciaAcumulados);
-    }
-
-    /**
-     * Emite el informe consolidado de auditoría al término de la jornada del campus.
-     */
-    public void mostrarAuditoriaFinal() {
-        System.out.println("\n======================================================================");
-        System.out.printf("   AUDITORÍA FINAL GLOBAL · %s%n", this.nombre);
-        System.out.println("======================================================================");
-        System.out.printf("TOTAL OPERACIONES EN CAMPUS:   %d%n", this.totalProcesados);
-        System.out.printf("OBJETOS FICHAJE CREADOS (RAM): %d%n", Fichaje.getTotalFichajesCreados());
-        System.out.printf("ACCESOS AUTORIZADOS (TOTAL):   %d%n", this.totalAutorizados);
-        System.out.printf("ACCESOS DENEGADOS (BLOQUEO):   %d%n", this.totalDenegados);
-        System.out.printf("OCUPACIÓN FINAL REGISTRADA:    %d personas%n", this.personasEnCentro);
-    }
-}
-```
-
-**Archivo 3: `pr/src/es/azahartech/caminas/dispositivos/Torno.java`**
-```java
-package es.azahartech.caminas.dispositivos;
-
-import es.azahartech.caminas.modelo.Campus;
 import es.azahartech.caminas.modelo.Fichaje;
 import java.util.Random;
 
 /**
- * Entidad de dispositivo que modela un torno físico de control de paso.
+ * Gestor de lógica de negocio para un torno físico de control de acceso por edificio.
  * <p>
- * Comparte por agregación una instancia única de {@link Campus} para mantener el aforo
- * sincronizado con el resto de puertas, mientras conserva por composición su propio
- * historial reciente de objetos {@link Fichaje} y su generador {@link Random}.
+ * Encapsula la capacidad del recinto, las estadísticas operativas locales, el procesamiento
+ * por ráfagas, la evacuación de emergencia y compone el historial reciente de objetos
+ * {@link Fichaje} junto a un generador {@link Random} para tokens de seguridad.
  * </p>
  *
  * @author Equipo AzaharTech (Alba Torres, Pau Ferrer, Laia Claramunt)
@@ -9158,29 +8909,46 @@ public class Torno {
     private static final String PREFIJO_CENTRO = "CAMINAS";
     private static final int BASE_TOKEN_SEGURIDAD = 1000;
     private static final int RANGO_TOKEN_SEGURIDAD = 9000;
+    private static final double FACTOR_PORCENTAJE = 100.0;
 
     private int idTerminal;
     private String ubicacion;
-    private int operacionesLocales;
+    private int aforoMaximo;
+    private int personasEnCentro;
 
-    private Campus campus;
+    private int totalProcesados;
+    private int totalAutorizados;
+    private int totalDenegados;
+
+    private double tempMaxima;
+    private double tempMinima;
+    private int minutosEstanciaAcumulados;
 
     private Fichaje ultimoFichaje;
     private Fichaje penultimoFichaje;
     private Random generadorTokens;
 
     /**
-     * Construye un nuevo torno físico conectado al campus indicado.
+     * Construye un nuevo torno físico con la configuración de edificio y ocupación inicial.
      *
-     * @param idTerminal Identificador numérico del dispositivo (mínimo {@code 1}).
-     * @param ubicacion  Descripción de la puerta física donde está instalado.
-     * @param campus     Instancia compartida de {@link Campus}. Si es {@code null}, crea un respaldo seguro.
+     * @param idTerminal        Identificador numérico del terminal (mínimo {@code 1}).
+     * @param ubicacion         Nombre descriptivo del edificio o puerta física.
+     * @param aforoMaximo       Capacidad máxima legal admitida en este edificio (mínimo {@code 1}).
+     * @param personasIniciales Ocupación inicial al arrancar la jornada (acotada al aforo máximo).
      */
-    public Torno(int idTerminal, String ubicacion, Campus campus) {
+    public Torno(int idTerminal, String ubicacion, int aforoMaximo, int personasIniciales) {
         this.idTerminal = Math.max(1, idTerminal);
         this.ubicacion = (ubicacion == null || ubicacion.isBlank()) ? "Acceso General" : ubicacion.trim();
-        this.campus = (campus != null) ? campus : new Campus("Recinto de Respaldo", 1000, 0);
-        this.operacionesLocales = 0;
+        this.aforoMaximo = Math.max(1, aforoMaximo);
+        this.personasEnCentro = Math.max(0, Math.min(personasIniciales, this.aforoMaximo));
+
+        this.totalProcesados = 0;
+        this.totalAutorizados = 0;
+        this.totalDenegados = 0;
+
+        this.tempMaxima = -1.0;
+        this.tempMinima = 100.0;
+        this.minutosEstanciaAcumulados = 0;
 
         this.ultimoFichaje = null;
         this.penultimoFichaje = null;
@@ -9190,35 +8958,42 @@ public class Torno {
     /**
      * Obtiene el identificador numérico de este torno.
      *
-     * @return Número de terminal.
+     * @return Número de terminal asignado.
      */
     public int getIdTerminal() { return this.idTerminal; }
 
     /**
-     * Obtiene el nombre descriptivo de la ubicación del torno.
+     * Obtiene el nombre descriptivo del edificio o ubicación del torno.
      *
-     * @return Ubicación física asignada.
+     * @return Ubicación física del dispositivo.
      */
     public String getUbicacion() { return this.ubicacion; }
 
     /**
-     * Devuelve el número de operaciones gestionadas localmente por este torno concreto.
+     * Obtiene la capacidad máxima permitida en este edificio.
      *
-     * @return Contador local de operaciones.
+     * @return Aforo total de plazas.
      */
-    public int getOperacionesLocales() { return this.operacionesLocales; }
+    public int getAforoMaximo() { return this.aforoMaximo; }
 
     /**
-     * Consulta las plazas libres disponibles en el {@link Campus} compartido asociado.
+     * Consulta el número actual de ocupantes dentro del edificio.
      *
-     * @return Número de vacantes libres en el centro.
+     * @return Cantidad de personas presentes en este momento.
      */
-    public int getAforoDisponibleCampus() { return this.campus.getAforoDisponible(); }
+    public int getPersonasEnCentro() { return this.personasEnCentro; }
+
+    /**
+     * Calcula cuántas plazas libres quedan disponibles en este edificio.
+     *
+     * @return Diferencia entre {@link #getAforoMaximo()} y {@link #getPersonasEnCentro()}.
+     */
+    public int getAforoDisponible() { return this.aforoMaximo - this.personasEnCentro; }
 
     /**
      * Obtiene la referencia al último {@link Fichaje} procesado por este torno.
      *
-     * @return Último objeto fichaje, o {@code null} si no hay registros locales aún.
+     * @return Último objeto fichaje, o {@code null} si todavía no hay registros.
      */
     public Fichaje getUltimoFichaje() { return this.ultimoFichaje; }
 
@@ -9243,6 +9018,11 @@ public class Torno {
         return copia;
     }
 
+    private void registrarFichajeEnHistorial(Fichaje nuevo) {
+        this.penultimoFichaje = this.ultimoFichaje;
+        this.ultimoFichaje = nuevo;
+    }
+
     private String construirTokenQR(String dni, int idFichaje) {
         int codigoSec = BASE_TOKEN_SEGURIDAD + this.generadorTokens.nextInt(RANGO_TOKEN_SEGURIDAD);
         String token = PREFIJO_CENTRO + "-" + dni;
@@ -9252,22 +9032,28 @@ public class Torno {
         return token;
     }
 
-    private void registrarFichajeEnHistorial(Fichaje nuevo) {
-        this.penultimoFichaje = this.ultimoFichaje;
-        this.ultimoFichaje = nuevo;
-    }
-
     /**
-     * Procesa una solicitud de salida por este torno, validando en el {@link Campus} que el
-     * recinto no esté vacío, y registra el {@link Fichaje} resultante.
+     * Procesa una solicitud de salida por este torno aplicando la guardia contra
+     * subdesbordamiento (evita valores negativos) y registra el {@link Fichaje} resultante.
      *
      * @param nombre Nombre completo de la persona que abandona las instalaciones.
      * @return Instancia {@link Fichaje} de tipo salida con el resultado de la operación.
      */
     public Fichaje registrarSalida(String nombre) {
-        this.operacionesLocales++;
-        boolean salidaAutorizada = this.campus.intentarRegistrarSalida();
-        String motivoSalida = salidaAutorizada ? "Salida registrada" : "Recinto vacío";
+        this.totalProcesados++;
+        boolean salidaAutorizada;
+        String motivoSalida;
+
+        if (this.personasEnCentro > 0) {
+            this.personasEnCentro--;
+            this.totalAutorizados++;
+            salidaAutorizada = true;
+            motivoSalida = "Salida registrada";
+        } else {
+            this.totalDenegados++;
+            salidaAutorizada = false;
+            motivoSalida = "Recinto vacío";
+        }
 
         Fichaje nuevoFichaje = new Fichaje(nombre, 'S', salidaAutorizada, motivoSalida);
         this.registrarFichajeEnHistorial(nuevoFichaje);
@@ -9275,40 +9061,45 @@ public class Torno {
     }
 
     /**
-     * Evalúa todas las reglas de seguridad de una entrada mediante {@link Fichaje},
-     * actualiza el aforo del {@link Campus} si procede y almacena el registro generado.
+     * Evalúa todas las reglas de acceso de una entrada mediante {@link Fichaje},
+     * actualiza la ocupación del edificio si procede y almacena la instancia
+     * resultante en el historial reciente de este torno.
      *
      * @param dni                    Documento identificativo del solicitante.
-     * @param nombre                 Nombre completo del solicitante.
+     * @param nombre                 Nombre completo normalizado de la persona.
      * @param perfil                 Código de rol ({@code 'E'}, {@code 'D'}, {@code 'V'} o {@code 'A'}).
-     * @param temperatura            Lectura térmica en grados Celsius.
-     * @param datosSintacticamenteOk {@code true} si la lectura por teclado no arrojó errores de formato.
-     * @param motivoError            Texto del error previo en caso de fallo sintáctico.
-     * @return Nueva instancia {@link Fichaje} con el veredicto, token y marca horaria asignada.
+     * @param temperatura            Lectura biométrica del sensor térmico en grados Celsius.
+     * @param datosSintacticamenteOk {@code true} si la captura no arrojó errores de formato.
+     * @param motivoError            Descripción del error previo si la captura falló.
+     * @return Nueva instancia {@link Fichaje} con el veredicto y marca horaria asignada.
      */
     public Fichaje registrarEntrada(String dni, String nombre, char perfil,
                                     double temperatura, boolean datosSintacticamenteOk, String motivoError) {
-        this.operacionesLocales++;
+        this.totalProcesados++;
         boolean accesoConcedido = false;
         String motivoFinal = motivoError;
 
         if (!datosSintacticamenteOk) {
-            this.campus.registrarIntentoDenegado();
+            this.totalDenegados++;
         } else if (!Fichaje.esTemperaturaSegura(temperatura)) {
             motivoFinal = "Temperatura anómala.";
-            this.campus.registrarIntentoDenegado();
-        } else if (!this.campus.hayAforoDisponible()) {
+            this.totalDenegados++;
+        } else if (this.getAforoDisponible() <= 0) {
             motivoFinal = "Aforo completo.";
-            this.campus.registrarIntentoDenegado();
+            this.totalDenegados++;
         } else if (!Fichaje.esDniValido(dni)) {
             motivoFinal = "DNI no reglamentario.";
-            this.campus.registrarIntentoDenegado();
+            this.totalDenegados++;
         } else if (!Fichaje.esPerfilValido(perfil)) {
             motivoFinal = "Perfil no catalogado.";
-            this.campus.registrarIntentoDenegado();
+            this.totalDenegados++;
         } else {
             accesoConcedido = true;
-            this.campus.registrarEntradaExitosa(temperatura, 360);
+            this.totalAutorizados++;
+            this.personasEnCentro++;
+            this.tempMaxima = Math.max(this.tempMaxima, temperatura);
+            this.tempMinima = Math.min(this.tempMinima, temperatura);
+            this.minutosEstanciaAcumulados += 360;
             motivoFinal = "Acceso concedido";
         }
 
@@ -9321,8 +9112,8 @@ public class Torno {
     }
 
     /**
-     * Procesa secuencialmente una cola de personas en modo ráfaga mientras exista aforo
-     * libre en el {@link Campus} y no salte un veto judicial de seguridad.
+     * Procesa secuencialmente una cola de personas en modo ráfaga mientras quede aforo
+     * disponible en el edificio y no salte un veto judicial de seguridad.
      *
      * @param personasEnCola Cantidad inicial de personas esperando en la fila del torno.
      * @return Cantidad de personas que quedaron en espera si la cola se detuvo antes de vaciarse.
@@ -9330,16 +9121,20 @@ public class Torno {
     public int procesarRafaga(int personasEnCola) {
         boolean vetoJudicialDetectado = false;
 
-        while (personasEnCola > 0 && this.campus.hayAforoDisponible() && !vetoJudicialDetectado) {
+        while (personasEnCola > 0 && this.getAforoDisponible() > 0 && !vetoJudicialDetectado) {
             if (Fichaje.getUltimoIdAsignado() == 1044) {
                 System.out.println(">> [ALERTA JUDICIAL]: Credencial #1044 bloqueada. Suspendiendo cola en cabecera...");
                 vetoJudicialDetectado = true;
             } else {
-                this.operacionesLocales++;
+                this.totalProcesados++;
+                this.totalAutorizados++;
+                this.personasEnCentro++;
                 personasEnCola--;
 
                 double tempSimulada = 36.4 + (this.generadorTokens.nextDouble() * 0.5);
-                this.campus.registrarEntradaExitosa(tempSimulada, 360);
+                this.tempMaxima = Math.max(this.tempMaxima, tempSimulada);
+                this.tempMinima = Math.min(this.tempMinima, tempSimulada);
+                this.minutosEstanciaAcumulados += 360;
 
                 Fichaje fRafaga = new Fichaje("N/D", "USUARIO RÁFAGA", 'E', 'E',
                         tempSimulada, true, "Paso automático en ráfaga", "CAMINAS-BURST");
@@ -9350,52 +9145,91 @@ public class Torno {
     }
 
     /**
-     * Delega en el {@link Campus} compartido la activación del protocolo de evacuación de emergencia.
+     * Ejecuta el protocolo de vaciado progresivo de emergencia en oleadas hasta dejar el edificio a cero.
      */
     public void activarEvacuacion() {
-        this.campus.activarEvacuacion();
+        if (this.personasEnCentro == 0) {
+            System.out.println(">> El edificio ya se encuentra completamente vacío.");
+        } else {
+            int loteSalidaSimultanea = 300;
+            int oleada = 1;
+
+            while (this.personasEnCentro > 0) {
+                int evacuadosLote = Math.min(this.personasEnCentro, loteSalidaSimultanea);
+                this.personasEnCentro -= evacuadosLote;
+                System.out.printf("  -> Oleada #%d: Desalojadas %d personas por salidas de emergencia (Ocupantes restantes: %d)%n",
+                        oleada, evacuadosLote, this.personasEnCentro);
+                oleada++;
+            }
+            System.out.println(">> CERTIFICACIÓN DE SEGURIDAD: Edificio 100% desalojado. Aforo íntegro restaurado.");
+        }
     }
 
     /**
-     * Imprime por consola la telemetría local de este torno, el estado global sincronizado
-     * del {@link Campus} y los dos últimos fichajes locales registrados.
+     * Imprime por consola el informe de telemetría en tiempo real de este edificio
+     * junto con los dos últimos registros {@link Fichaje} almacenados.
      */
     public void mostrarTelemetria() {
-        System.out.printf("TORNO ACTIVO:             #%d (%s) | Operaciones locales: %d%n",
-                this.idTerminal, this.ubicacion, this.operacionesLocales);
-        this.campus.mostrarEstadoGlobal();
+        double porcentajeOcupacion = ((double) this.personasEnCentro / this.aforoMaximo) * FACTOR_PORCENTAJE;
+        double estanciaMedia = this.totalAutorizados > 0
+                ? ((double) this.minutosEstanciaAcumulados / this.totalAutorizados) : 0.0;
+
+        System.out.printf("EDIFICIO / TORNO:         #%d (%s)%n", this.idTerminal, this.ubicacion);
+        System.out.printf("OCUPACIÓN ACTUAL:         %d/%d personas (%6.2f %%)%n",
+                this.personasEnCentro, this.aforoMaximo, porcentajeOcupacion);
+        System.out.printf("PLAZAS LIBRES:            %d vacantes disponibles%n", this.getAforoDisponible());
+        System.out.printf("OPERACIONES EN EDIFICIO:  %d totales (%d autorizadas, %d denegadas)%n",
+                this.totalProcesados, this.totalAutorizados, this.totalDenegados);
+        System.out.printf("INSTANCIAS FICHAJE (RAM): %d objetos totales en el sistema (Último ID: #%d)%n",
+                Fichaje.getTotalFichajesCreados(), Fichaje.getUltimoIdAsignado());
+        System.out.printf("PICO TÉRMICO MÁXIMO:      %.1f ºC%n", Math.max(0.0, this.tempMaxima));
+        System.out.printf("PICO TÉRMICO MÍNIMO:      %.1f ºC%n", this.tempMinima > 50.0 ? 0.0 : this.tempMinima);
+        System.out.printf("ESTANCIA PROMEDIO:        %.1f minutos (Total acumulado: %d min)%n",
+                estanciaMedia, this.minutosEstanciaAcumulados);
 
         if (this.ultimoFichaje != null) {
             System.out.println("ÚLTIMO EN ESTE TORNO:     " + this.ultimoFichaje);
         } else {
-            System.out.println("ÚLTIMO EN ESTE TORNO:     (sin registros en este terminal)");
+            System.out.println("ÚLTIMO EN ESTE TORNO:     (sin registros en este edificio)");
         }
 
         if (this.penultimoFichaje != null) {
             System.out.println("PENÚLTIMO EN ESTE TORNO:  " + this.penultimoFichaje);
         } else {
-            System.out.println("PENÚLTIMO EN ESTE TORNO:  (sin registros en este terminal)");
+            System.out.println("PENÚLTIMO EN ESTE TORNO:  (sin registros en este edificio)");
         }
+    }
+
+    /**
+     * Emite la auditoría final consolidada al cerrar la jornada del edificio.
+     */
+    public void mostrarAuditoriaFinal() {
+        System.out.println("\n----------------------------------------------------------------------");
+        System.out.printf("   AUDITORÍA FINAL · TORNO #%d (%s)%n", this.idTerminal, this.ubicacion);
+        System.out.println("----------------------------------------------------------------------");
+        System.out.printf("TOTAL OPERACIONES:        %d%n", this.totalProcesados);
+        System.out.printf("ACCESOS AUTORIZADOS:      %d%n", this.totalAutorizados);
+        System.out.printf("ACCESOS DENEGADOS:        %d%n", this.totalDenegados);
+        System.out.printf("OCUPACIÓN FINAL:          %d/%d personas%n", this.personasEnCentro, this.aforoMaximo);
     }
 }
 ```
 
-**Archivo 4: `pr/src/es/azahartech/caminas/app/ControlAccesoQR.java`**
+**Archivo 3 (Capa Presentación): `pr/src/es/azahartech/caminas/presentacion/ControlAccesoQR.java`**
 ```java
-package es.azahartech.caminas.app;
+package es.azahartech.caminas.presentacion;
 
-import es.azahartech.caminas.dispositivos.Torno;
-import es.azahartech.caminas.modelo.Campus;
 import es.azahartech.caminas.modelo.Fichaje;
+import es.azahartech.caminas.negocio.Torno;
 import java.util.Scanner;
 import java.time.LocalDate;
 
 /**
- * Aplicación principal de consola para la gestión multi-torno del IES El Caminàs.
+ * Aplicación principal de consola para la gestión multi-edificio del IES El Caminàs.
  * <p>
- * Actúa como capa de presentación interactiva, instanciando un {@link Campus}
- * compartido y múltiples dispositivos {@link Torno}, delegando las reglas de acceso
- * y registro en las entidades de negocio del dominio.
+ * Actúa como capa de presentación interactiva, instanciando múltiples dispositivos
+ * {@link Torno} independientes y delegando las reglas de acceso, copias defensivas
+ * y registro de {@link Fichaje} en la capa de lógica de negocio.
  * </p>
  *
  * @author Equipo AzaharTech (Alba Torres, Pau Ferrer, Laia Claramunt)
@@ -9417,17 +9251,16 @@ public class ControlAccesoQR {
         Scanner teclado = new Scanner(System.in);
         LocalDate fechaActual = LocalDate.now();
 
-        Campus iesElCaminas = new Campus(NOMBRE_CENTRO, 1200, 1190);
-        Torno tornoVestibulo = new Torno(101, "Vestíbulo Principal", iesElCaminas);
-        Torno tornoNorte = new Torno(102, "Puerta Norte Ciclos", iesElCaminas);
+        Torno tornoAulario = new Torno(101, "Edificio Aulario", 1200, 1190);
+        Torno tornoTalleres = new Torno(102, "Edificio Talleres", 400, 350);
 
-        Torno tornoActivo = tornoVestibulo;
+        Torno tornoActivo = tornoAulario;
         boolean sesionActiva = true;
 
         System.out.println("======================================================================");
-        System.out.println("   AZAHARTECH · CONTROL MULTI-TORNO DOCUMENTADO - IES EL CAMINÀS      ");
+        System.out.println("   AZAHARTECH · CONTROL MULTI-EDIFICIO DOCUMENTADO - IES EL CAMINÀS   ");
         System.out.println("   Versión 3.10 (Sprint 4: Documentación Javadoc Oficial)             ");
-        System.out.println("   Fecha de sesión: " + fechaActual);
+        System.out.println("   Fecha de sesión: " + fechaActual + " | Centro: " + NOMBRE_CENTRO);
         System.out.println("======================================================================");
 
         do {
@@ -9435,12 +9268,12 @@ public class ControlAccesoQR {
             System.out.printf("   PANEL DE OPERACIONES · TORNO ACTIVO: #%d (%s)%n",
                     tornoActivo.getIdTerminal(), tornoActivo.getUbicacion());
             System.out.println("----------------------------------------------------------------------");
-            System.out.println("  [0] Conmutar de torno activo (#101 Vestíbulo <-> #102 Puerta Norte)");
+            System.out.println("  [0] Conmutar de edificio (#101 Aulario <-> #102 Talleres)");
             System.out.println("  [1] Registrar tránsito individual (Entrada / Salida)");
-            System.out.println("  [2] Procesar cola en ráfaga en el torno activo");
-            System.out.println("  [3] Consultar telemetría del torno y ocupación sincronizada del campus");
+            System.out.println("  [2] Procesar cola en ráfaga (delegado en Torno)");
+            System.out.println("  [3] Consultar telemetría y últimos fichajes del edificio");
             System.out.println("  [4] Diagnóstico perimetral estructurado SESE (3 tornos x 4 canales)");
-            System.out.println("  [5] Activar protocolo de evacuación de emergencia");
+            System.out.println("  [5] Activar protocolo de evacuación de emergencia del edificio");
             System.out.println("  [6] Emitir copia de respaldo rectificada del último fichaje");
             System.out.println("  [7] Cerrar jornada y apagar sistema");
             System.out.print("Seleccione una operación (0-7): ");
@@ -9454,13 +9287,14 @@ public class ControlAccesoQR {
 
             switch (opcionMenu) {
                 case 0:
-                    tornoActivo = (tornoActivo == tornoVestibulo) ? tornoNorte : tornoVestibulo;
-                    System.out.printf(">> TERMINAL CONMUTADO: Operando ahora desde Torno #%d (%s)%n",
+                    tornoActivo = (tornoActivo == tornoAulario) ? tornoTalleres : tornoAulario;
+                    System.out.printf(">> TERMINAL CONMUTADO: Operando ahora en #%d (%s)%n",
                             tornoActivo.getIdTerminal(), tornoActivo.getUbicacion());
                     break;
 
                 case 1:
-                    System.out.printf("%n--- [MODO 1: TRÁNSITO INDIVIDUAL EN TORNO #%d] ---%n", tornoActivo.getIdTerminal());
+                    System.out.printf("%n--- [MODO 1: TRÁNSITO INDIVIDUAL EN #%d (%s)] ---%n",
+                            tornoActivo.getIdTerminal(), tornoActivo.getUbicacion());
                     System.out.print("Sentido del tránsito (E = Entrada, S = Salida): ");
                     String lineaSentido = teclado.nextLine().trim().toUpperCase();
                     char sentidoTransito = lineaSentido.isEmpty() ? 'E' : lineaSentido.charAt(0);
@@ -9478,7 +9312,7 @@ public class ControlAccesoQR {
                         if (nuevoFichaje.isAutorizado()) {
                             System.out.println(">> VEREDICTO: [SALIDA AUTORIZADA] Torno exterior abierto.");
                         } else {
-                            System.err.println(">> ALERTA: Imposible autorizar salida; recinto vacío.");
+                            System.err.println(">> ALERTA: Imposible autorizar salida; edificio vacío.");
                         }
                     } else {
                         double tempVestibulo = 0.0;
@@ -9518,7 +9352,7 @@ public class ControlAccesoQR {
                         if (nuevoFichaje.esMismoSolicitante(previo)
                                 && nuevoFichaje.getSentido() == previo.getSentido()) {
                             System.out.println(">> AVISO ANTI-REBOTE: El DNI " + nuevoFichaje.getDni()
-                                    + " coincide con el tránsito anterior de este mismo torno.");
+                                    + " coincide con el tránsito anterior de este edificio.");
                         }
                     }
 
@@ -9526,7 +9360,8 @@ public class ControlAccesoQR {
                     break;
 
                 case 2:
-                    System.out.printf("%n--- [MODO 2: RÁFAGA EN TORNO #%d] ---%n", tornoActivo.getIdTerminal());
+                    System.out.printf("%n--- [MODO 2: RÁFAGA EN #%d (%s)] ---%n",
+                            tornoActivo.getIdTerminal(), tornoActivo.getUbicacion());
                     System.out.print("Personas en cola para esta ráfaga: ");
                     int personasEnCola = 0;
                     try {
@@ -9536,12 +9371,12 @@ public class ControlAccesoQR {
                     }
 
                     int restantes = tornoActivo.procesarRafaga(personasEnCola);
-                    System.out.printf(">> Estado tras ráfaga. Plazas disponibles en campus: %d | Restantes en cola: %d%n",
-                            tornoActivo.getAforoDisponibleCampus(), restantes);
+                    System.out.printf(">> Estado tras ráfaga. Plazas disponibles: %d | Restantes en cola: %d%n",
+                            tornoActivo.getAforoDisponible(), restantes);
                     break;
 
                 case 3:
-                    System.out.println("\n--- [MODO 3: MONITOR DE TELEMETRÍA SINCRONIZADA] ---");
+                    System.out.println("\n--- [MODO 3: MONITOR DE TELEMETRÍA EN VIVO] ---");
                     tornoActivo.mostrarTelemetria();
                     break;
 
@@ -9616,10 +9451,12 @@ public class ControlAccesoQR {
 
         } while (sesionActiva);
 
-        iesElCaminas.mostrarAuditoriaFinal();
-        System.out.printf("DESGLOSE TORNO #101 (Vestíbulo): %d operaciones procesadas%n", tornoVestibulo.getOperacionesLocales());
-        System.out.printf("DESGLOSE TORNO #102 (Norte):     %d operaciones procesadas%n", tornoNorte.getOperacionesLocales());
-        System.out.println("ESTADO DEL DISPOSITIVO:          Sistema multi-torno desconectado.");
+        System.out.println("\n======================================================================");
+        System.out.println("          AUDITORÍA FINAL CONSOLIDADA · IES EL CAMINÀS                ");
+        System.out.println("======================================================================");
+        System.out.printf("OBJETOS FICHAJE TOTALES (RAM): %d%n", Fichaje.getTotalFichajesCreados());
+        tornoAulario.mostrarAuditoriaFinal();
+        tornoTalleres.mostrarAuditoriaFinal();
         System.out.println("======================================================================");
 
         teclado.close();
@@ -9637,19 +9474,19 @@ public class ControlAccesoQR {
 
 ##### Kata 1 (Cinturón blanco). Documenta tus clases propias con Javadoc
 
-Abre todas tus clases de negocio (las que creaste en `.modelo`, `.dispositivos` o equivalente) y añade comentarios Javadoc oficiales (`/** ... */`) justo encima de la clase, de cada constructor y de cada método `public`:
+Abre todas tus clases de las capas **`.modelo`** y **`.negocio`** y añade comentarios Javadoc oficiales (`/** ... */`) justo encima de la clase, de cada constructor y de cada método `public`:
 * Pon una primera frase clara terminada en punto explicando qué hace.
 * Añade una línea `@param nombreParametro` explicando cada dato que recibe (si tiene parámetros).
 * Añade una línea `@return` explicando qué devuelve (si no es `void`).
 
 Revisa estos puntos clave según tu proyecto:
 
-* **Aventura conversacional:** Documenta `Personaje`, `Objeto` y `Escena`. Explica claramente qué resta `atacar(...)`, cuándo devuelve `true` el método `estaVivo()` y qué inicializa por defecto tu constructor corto.
-* **Motor de recomendación:** Documenta `Item`, `Etiqueta` y `Usuario`. Indica el rango válido `[0.0, 10.0]` en `setValoracionMedia(...)`, qué compara `esMejorQue(...)` y cómo afecta el multiplicador de la etiqueta compartida.
-* **Simulador de físicas 2D:** Documenta `Bola`, `EntornoFisico` y `Escenario`. Indica en qué unidades van las coordenadas y velocidades, qué calcula `distanciaHasta(...)` y qué ocurre cuando una bola choca contra los límites.
-* **Bóveda de contraseñas:** Documenta `Credencial` y `PoliticaSeguridad`. Explica el mínimo de caracteres exigido en `setClave(...)`, avisa en el Javadoc de `getClave()` de que devuelve asteriscos en lugar de la clave real y documenta qué valida la política compartida.
+* **Aventura conversacional:** Documenta `Personaje` (y `Objeto` si lo creaste) en `.modelo`, y `Escena` en `.negocio`. Explica qué resta `atacar(...)`, cuándo devuelve `true` el método `estaVivo()` y qué inicializa por defecto tu constructor corto.
+* **Motor de recomendación:** Documenta `Item` (y `Etiqueta` si la creaste) en `.modelo`, y `Usuario` en `.negocio`. Indica el rango válido `[0.0, 10.0]` en `setValoracionMedia(...)`, qué compara `esMejorQue(...)` y qué actualiza `evaluarItem(...)`.
+* **Simulador de físicas 2D:** Documenta `Bola` en `.modelo` y `Escenario` en `.negocio`. Indica en qué unidades van las coordenadas y velocidades, qué calcula `distanciaHasta(...)` y cómo rebota la bola en los límites del escenario.
+* **Bóveda de contraseñas:** Documenta `Credencial` en `.modelo` y `PoliticaSeguridad` en `.negocio`. Explica el mínimo de caracteres exigido en `setClave(...)`, avisa en el Javadoc de `getClave()` de que devuelve asteriscos en lugar de la clave real y documenta qué valida la política de seguridad.
 
-Después, abre `MiProyecto.java` en `.app`, coloca el cursor sobre una llamada a cualquiera de tus métodos y pulsa **`Ctrl + Q`** (en Mac `F1` o `Ctrl + J`). Comprueba que IntelliJ te muestra una ventana emergente con tu propia documentación profesional.
+Después, abre `MiProyecto.java` en **`.presentacion`**, coloca el cursor sobre una llamada a cualquiera de tus métodos y pulsa **`Ctrl + Q`** (en Mac `F1` o `Ctrl + J`). Comprueba que IntelliJ te muestra una ventana emergente con tu propia documentación profesional.
 
 ---
 
@@ -9659,15 +9496,15 @@ No hace falta que escribas los `@param` a mano uno por uno:
 
 1. **Atajo automático en IntelliJ:** Sitúate en la línea en blanco justo encima de un método que tenga varios parámetros, escribe **`/**`** y pulsa **Intro**. Verás que IntelliJ escribe automáticamente la plantilla con todos los `@param` y el `@return` listos para que tú solo rellenes la descripción.
 2. **Generar tu propia web de documentación:** En el menú superior de IntelliJ haz clic en **`Tools` $\rightarrow$ `Generate JavaDoc...`**. Elige una carpeta temporal de salida fuera de `src` (por ejemplo, `docs_javadoc`) y pulsa **Generate**.
-3. Abre el archivo `index.html` de esa carpeta en tu navegador web y navega por las clases y paquetes de tu proyecto como si fuera la documentación oficial de Java. *(Cuando termines de revisarla, recuerda borrar esa carpeta o añadirla al `.gitignore` para no subir archivos HTML autogenerados a GitHub).*
+3. Abre el archivo `index.html` de esa carpeta en tu navegador web y navega por tus 3 capas y clases como si fuera la documentación oficial de Java. *(Cuando termines de revisarla, recuerda borrar esa carpeta o añadirla al `.gitignore` para no subir archivos HTML autogenerados a GitHub).*
 
 ---
 
-##### Kata 3 (Cinturón negro). Cero advertencias y enlaces clicables entre clases (`{@link}`)
+##### Kata 3 (Cinturón negro). Cero advertencias y enlaces clicables entre capas (`{@link}`)
 
 1. **Limpieza total (*0 Warnings*):** Mira la pestaña inferior de consola en IntelliJ justo después de ejecutar `Generate JavaDoc...`. Si aparece algún mensaje en amarillo avisando de que falta un `@param`, que un nombre no coincide o que falta un `@return`, corrígelo en tu código y vuelve a generar hasta lograr **0 advertencias**.
-2. **Enlaces internos clicables:** Añade la etiqueta **`{@link TuClase}`** dentro del Javadoc de tu clase contenedora para enlazarla con tu entidad base (por ejemplo, dentro de `Escena` enlaza `{@link Personaje}`, o dentro de `Usuario` enlaza `{@link Item}`).
-3. Vuelve a ejecutar `Generate JavaDoc...`, abre `index.html` y comprueba que puedes hacer clic directamente en el nombre de la clase enlazada para saltar a su página de documentación.
+2. **Enlaces internos clicables:** Añade la etiqueta **`{@link TuClase}`** dentro del Javadoc de tu clase en `.negocio` para enlazarla con tu entidad de `.modelo` (por ejemplo, dentro de `Escena` enlaza `{@link Personaje}`, o dentro de `Usuario` enlaza `{@link Item}`).
+3. Vuelve a ejecutar `Generate JavaDoc...`, abre `index.html` y comprueba que puedes hacer clic directamente en el nombre de la clase enlazada para saltar de la capa de negocio a la capa de modelo.
 
 ---
 
@@ -9677,25 +9514,25 @@ No hace falta que escribas los `@param` a mano uno por uno:
 
 #### 1. Caso guía en AzaharTech
 
-Son las 15:00 h del **miércoles 2 de diciembre de 2026**. En la sede de **AzaharTech** en Castellón de la Plana, el equipo afronta el penúltimo día del **Sprint 4**. Con la versión `v3.10`, el proyecto del **IES El Caminàs** está organizado en paquetes, documentado con Javadoc y protegido con constructores copia y `equals`.
+Son las 15:00 h del **miércoles 2 de diciembre de 2026**. En la sede de **AzaharTech** en Castellón de la Plana, el equipo afronta el penúltimo día del **Sprint 4: «Arquitectos de software»**. Con la versión `v3.10`, el proyecto del **IES El Caminàs** está organizado en 3 capas (`modelo`, `negocio`, `presentacion`), documentado con Javadoc y protegido con constructor copia e igualdad `equals`.
 
 Sin embargo, **Pau Ferrer** señala un cuello de botella evidente al intentar comprobar que todas esas reglas siguen funcionando tras cada modificación:
 
-> *«Alba, Laia: cada vez que cambiamos una línea en `Fichaje` o en `Torno`, para comprobar que nada se ha roto tenemos que arrancar `ControlAccesoQR`, escribir a mano en el teclado la opción `1`, luego la temperatura, el DNI, el perfil, luego cambiar al torno `#102` con la opción `0`, luego probar la opción `6` de copia... Tardamos tres minutos en probar manualmente cada cambio y siempre se nos olvida comprobar algún caso extremo (como un `null` o un aforo lleno).*
+> *«Alba, Laia: cada vez que cambiamos una línea en `Fichaje` o en `Torno`, para comprobar que nada se ha roto tenemos que arrancar `ControlAccesoQR`, escribir a mano en el teclado la opción `1`, luego la temperatura, el DNI, el perfil, luego cambiar al Edificio Talleres con la opción `0`, luego probar la opción `6` de copia... Tardamos tres minutos en probar manualmente cada cambio y siempre se nos olvida comprobar algún caso extremo (como un `null` o un aforo lleno).*
 >
-> *Si nuestra capa de dominio (`Campus`, `Torno`, `Fichaje`) está bien separada de la consola (`Scanner`), ¿por qué no creamos un **segundo programa lanzador dedicado exclusivamente a probar nuestras clases de forma automática en milisegundos**?»*
+> *Si nuestras capas de modelo (`Fichaje`) y de negocio (`Torno`) ya están separadas de la consola (`Scanner`), ¿por qué no creamos un **segundo programa lanzador dedicado exclusivamente a probar nuestras clases de forma automática en milisegundos**?»*
 
 **Alba Torres** y **Laia Claramunt** celebran la iniciativa:
 
 > *«Exacto, Pau. Un proyecto Java puede contener **más de una clase con método `main`**. Hoy construiremos nuestra primera batería de **pruebas automatizadas de integración en Java puro** (`PruebasSistemaAcceso.java`) dentro de un paquete independiente de pruebas.*
 >
-> *Aplicaremos el patrón profesional **AAA (*Arrange – Act – Assert*)** para verificar en menos de un segundo todas las validaciones estáticas, la encapsulación, la sincronización entre tornos, las copias defensivas y los casos límite con `null`, sentando las bases de lo que en el Sprint 6 automatizaremos con JUnit 5»*.
+> *Aplicaremos el patrón profesional **AAA (*Arrange – Act – Assert*)** para verificar en menos de un segundo todas las validaciones estáticas, la encapsulación, el aislamiento entre edificios, las copias defensivas y los casos límite con `null`, sentando las bases de lo que en el Sprint 6 automatizaremos con JUnit 5»*.
 
 ---
 
 #### 2. Fundamento teórico: pruebas automatizadas de clases sin interacción manual
 
-Cuando la lógica de negocio vive encapsulada dentro de clases propias (y no atada a `Scanner` en el `main`), podemos probarla automáticamente escribiendo un **programa verificador** (*Test Driver*).
+Cuando la lógica de negocio y el modelo viven encapsulados dentro de clases propias (y no atados a `Scanner` en el `main`), podemos probarlos automáticamente escribiendo un **programa verificador** (*Test Driver*).
 
 ```mermaid
 flowchart TD
@@ -9703,32 +9540,30 @@ flowchart TD
     
     Tipo -- "Prueba Manual (Scanner)" --> Manual["• Lenta: requiere teclear todos los datos cada vez<br/>• Propensa a errores: fácil olvidar casos límite<br/>• No repetible de forma sistemática"]
     
-    Tipo -- "Prueba Automatizada (Test Driver)" --> Auto["• Instantánea: valida 15 escenarios en milisegundos<br/>• Repetible tras cualquier cambio (Prueba de Regresión)<br/>• Detecta fallos ocultos en bordes y nulos al instante"]
+    Tipo -- "Prueba Automatizada (Test Driver)" --> Auto["• Instantánea: valida 16 escenarios en milisegundos<br/>• Repetible tras cualquier cambio (Prueba de Regresión)<br/>• Detecta fallos ocultos en bordes y nulos al instante"]
 ```
 
 ##### A. El paquete de pruebas y múltiples puntos de entrada (`main`)
 
 En Java, cualquier clase `public` puede tener su propio `public static void main(String[] args)`. IntelliJ nos permite ejecutar cualquiera de ellas de forma independiente pulsando el botón verde de **Run** junto a su `main`:
-* **`es.azahartech.caminas.app.ControlAccesoQR`:** El programa real pensado para el usuario final (con menú y `Scanner`).
+* **`es.azahartech.caminas.presentacion.ControlAccesoQR`:** El programa real pensado para el usuario final (con menú y `Scanner`).
 * **`es.azahartech.caminas.pruebas.PruebasSistemaAcceso`:** El programa verificador automático pensado para los desarrolladores (sin `Scanner`).
 
 ```mermaid
 flowchart LR
-    subgraph PkgPruebas ["Paquete: ...caminas.pruebas"]
+    subgraph PkgPruebas ["Paquete de Pruebas (...caminas.pruebas)"]
         Test["PruebasSistemaAcceso.java<br/>(main de verificación automática)"]
     end
 
-    subgraph PkgDisp ["Paquete: ...caminas.dispositivos"]
+    subgraph CapaNeg ["Capa Negocio (...caminas.negocio)"]
         Torno["Torno.java"]
     end
 
-    subgraph PkgMod ["Paquete: ...caminas.modelo"]
-        Campus["Campus.java"]
+    subgraph CapaMod ["Capa Modelo (...caminas.modelo)"]
         Fichaje["Fichaje.java"]
     end
 
     Test -- "Prueba sin Scanner" --> Torno
-    Test -- "Prueba sin Scanner" --> Campus
     Test -- "Prueba sin Scanner" --> Fichaje
 ```
 
@@ -9753,21 +9588,21 @@ Para automatizar el paso 3 creamos un método estático verificador sencillo (`v
 
 #### 3. Evolución del caso guía: incorporación de `PruebasSistemaAcceso.java` (`v3.11`)
 
-Evolucionamos el proyecto a la versión **`v3.11`**. Las clases de producción (`Fichaje`, `Campus`, `Torno` y `ControlAccesoQR`) **permanecen intactas desde `v3.10`** sin necesidad de tocar ni una sola línea —demostrando la estabilidad del diseño encapsulado—, e incorporamos un nuevo paquete dedicado a verificación:
+Evolucionamos el proyecto a la versión **`v3.11`**. Las tres capas de producción (`Fichaje`, `Torno` y `ControlAccesoQR`) **permanecen intactas desde `v3.10`** sin necesidad de tocar ni una sola línea —demostrando la estabilidad del diseño encapsulado—, e incorporamos un nuevo paquete dedicado a verificación:
 1. Nuevo paquete **`es.azahartech.caminas.pruebas`** dentro de `pr/src/`.
-2. Nueva clase **`PruebasSistemaAcceso.java`** con 15 comprobaciones automatizadas que validan:
+2. Nueva clase **`PruebasSistemaAcceso.java`** con 16 comprobaciones automatizadas que validan:
    * Reglas estáticas de `Fichaje` (límites exactos de temperatura, DNI y perfil).
    * Encapsulación y *setters* defensivos (temperaturas imposibles, nombres vacíos).
    * Constructor copia, igualdad (`equals` frente a `==`), modificación independiente y resistencia frente a `null`.
-   * Agregación sincronizada entre dos instancias de `Torno` compartiendo un `Campus`, bloqueo por aforo agotado, copia defensiva de `Torno` y guardia *underflow* tras evacuación.
+   * Integración multi-edificio entre dos instancias independientes de `Torno` (*Aulario* y *Talleres*), bloqueo por aforo agotado, copia defensiva de `Torno` y guardia *underflow* tras evacuación.
 
 ##### A. Comparativa de cambios respecto a v3.10 (`diff`)
 
 ```diff
   // =========================================================================
-  // ARCHIVOS DE PRODUCCIÓN (es.azahartech.caminas.modelo / dispositivos / app)
+  // CAPAS DE PRODUCCIÓN (modelo / negocio / presentacion)
   // =========================================================================
-  // Fichaje.java, Campus.java, Torno.java y ControlAccesoQR.java NO cambian.
+  // Fichaje.java, Torno.java y ControlAccesoQR.java NO cambian respecto a v3.10.
   // Se reutilizan directamente desde el nuevo paquete de pruebas.
 
 + // =========================================================================
@@ -9775,9 +9610,8 @@ Evolucionamos el proyecto a la versión **`v3.11`**. Las clases de producción (
 + // =========================================================================
 + package es.azahartech.caminas.pruebas;
 +
-+ import es.azahartech.caminas.dispositivos.Torno;
-+ import es.azahartech.caminas.modelo.Campus;
 + import es.azahartech.caminas.modelo.Fichaje;
++ import es.azahartech.caminas.negocio.Torno;
 +
 + public class PruebasSistemaAcceso {
 +     private static int totalPruebas = 0;
@@ -9807,21 +9641,24 @@ public static void verificar(String nombrePrueba, boolean condicion) {
 }
 
 // -------------------------------------------------------------------------
-// Ejemplo de prueba AAA (Arrange - Act - Assert) sobre sincronización de tornos
+// Ejemplo de prueba AAA (Arrange - Act - Assert) sobre aislamiento de edificios
 // -------------------------------------------------------------------------
-// 1. ARRANGE: Creamos un campus casi lleno (98 de 100) y dos tornos compartiéndolo
-Campus campusPrueba = new Campus("IES Prueba", 100, 98);
-Torno t1 = new Torno(101, "Vestíbulo", campusPrueba);
-Torno t2 = new Torno(102, "Norte", campusPrueba);
+// 1. ARRANGE: Creamos un torno casi lleno (98 de 100) y otro independiente (10 de 50)
+Torno tAulario = new Torno(101, "Aulario", 100, 98);
+Torno tTalleres = new Torno(102, "Talleres", 50, 10);
 
-// 2. ACT: Entra una persona por t1 y otra por t2
-Fichaje f1 = t1.registrarEntrada("11111111A", "ANA", 'E', 36.5, true, "");
-Fichaje f2 = t2.registrarEntrada("22222222B", "LUIS", 'D', 36.4, true, "");
+// 2. ACT: Llenamos el Aulario con dos entradas e intentamos una tercera
+Fichaje paso1 = tAulario.registrarEntrada("11111111A", "MARTA", 'E', 36.5, true, "");
+Fichaje paso2 = tAulario.registrarEntrada("22222222B", "JORGE", 'D', 36.4, true, "");
+Fichaje paso3Bloqueado = tAulario.registrarEntrada("33333333C", "ELENA", 'E', 36.3, true, "");
+Fichaje pasoTalleres = tTalleres.registrarEntrada("44444444D", "CARLOS", 'E', 36.6, true, "");
 
-// 3. ASSERT: Comprobamos que ambos entraron y el aforo restante es 0 en ambos tornos
-verificar("Entrada por t1 autorizada", f1.isAutorizado());
-verificar("Entrada por t2 autorizada y sincronizada", f2.isAutorizado());
-verificar("Aforo agotado visible desde t1", t1.getAforoDisponibleCampus() == 0);
+// 3. ASSERT: Comprobamos el bloqueo en Aulario y la independencia de Talleres
+verificar("Dos primeras entradas llenan Aulario a 100",
+        paso1.isAutorizado() && paso2.isAutorizado() && tAulario.getAforoDisponible() == 0);
+verificar("Tercera entrada en Aulario rechazada por aforo completo", !paso3Bloqueado.isAutorizado());
+verificar("Entrada en Talleres funciona de forma independiente",
+        pasoTalleres.isAutorizado() && tTalleres.getPersonasEnCentro() == 11);
 ```
 
 ##### C. Código fuente completo integrado
@@ -9829,15 +9666,14 @@ verificar("Aforo agotado visible desde t1", t1.getAforoDisponibleCampus() == 0);
 <details>
 <summary><b>🔍 Desplegar archivo completo: PruebasSistemaAcceso.java (v3.11)</b></summary>
 
-*(Nota: Las clases `Fichaje.java`, `Campus.java`, `Torno.java` y `ControlAccesoQR.java` mantienen exactamente el mismo código completo de la versión `v3.10`).*
+*(Nota: Las clases `Fichaje.java`, `Torno.java` y `ControlAccesoQR.java` mantienen exactamente el mismo código completo de la versión `v3.10`).*
 
 **Nuevo Archivo: `pr/src/es/azahartech/caminas/pruebas/PruebasSistemaAcceso.java`**
 ```java
 package es.azahartech.caminas.pruebas;
 
-import es.azahartech.caminas.dispositivos.Torno;
-import es.azahartech.caminas.modelo.Campus;
 import es.azahartech.caminas.modelo.Fichaje;
+import es.azahartech.caminas.negocio.Torno;
 
 /**
  * Banco de pruebas automatizadas de integración y regresión para el sistema
@@ -9845,7 +9681,7 @@ import es.azahartech.caminas.modelo.Fichaje;
  * <p>
  * Permite verificar en milisegundos, sin interacción manual por consola, todas
  * las reglas de negocio, invariantes de encapsulación, copia defensiva, igualdad
- * lógica y sincronización multi-torno de las clases del proyecto.
+ * lógica y comportamiento multi-edificio de las capas {@code modelo} y {@code negocio}.
  * </p>
  *
  * @author Equipo AzaharTech (Alba Torres, Pau Ferrer, Laia Claramunt)
@@ -9930,31 +9766,33 @@ public class PruebasSistemaAcceso {
         verificar("equals(\"Texto\") devuelve false ante otro tipo de objeto", !fSegundo.equals("Texto"));
 
         // ---------------------------------------------------------------------
-        // BLOQUE 4: Integración multi-torno, copia defensiva y guardia underflow
+        // BLOQUE 4: Integración Multi-Edificio, copia defensiva y guardia underflow
         // ---------------------------------------------------------------------
-        System.out.println("\n--- [4. Integración Campus + Multi-Torno + Underflow] ---");
-        Campus campusTest = new Campus("IES Test", 100, 98);
-        Torno tVestibulo = new Torno(101, "Vestíbulo", campusTest);
-        Torno tNorte = new Torno(102, "Norte", campusTest);
+        System.out.println("\n--- [4. Integración Torno Multi-Edificio + Underflow] ---");
+        Torno tAulario = new Torno(101, "Aulario", 100, 98);
+        Torno tTalleres = new Torno(102, "Talleres", 50, 10);
 
-        Fichaje paso1 = tVestibulo.registrarEntrada("11111111A", "MARTA", 'E', 36.5, true, "");
-        Fichaje paso2 = tNorte.registrarEntrada("22222222B", "JORGE", 'D', 36.4, true, "");
-        Fichaje paso3Bloqueado = tVestibulo.registrarEntrada("33333333C", "ELENA", 'E', 36.3, true, "");
+        Fichaje paso1 = tAulario.registrarEntrada("11111111A", "MARTA", 'E', 36.5, true, "");
+        Fichaje paso2 = tAulario.registrarEntrada("22222222B", "JORGE", 'D', 36.4, true, "");
+        Fichaje paso3Bloqueado = tAulario.registrarEntrada("33333333C", "ELENA", 'E', 36.3, true, "");
+        Fichaje pasoTalleres = tTalleres.registrarEntrada("44444444D", "CARLOS", 'E', 36.6, true, "");
 
-        verificar("Entradas en distintos tornos sincronizan el aforo compartido",
-                paso1.isAutorizado() && paso2.isAutorizado() && campusTest.getPersonasEnCentro() == 100);
-        verificar("Tercer acceso rechazado automáticamente al llenarse el aforo",
-                !paso3Bloqueado.isAutorizado() && tNorte.getAforoDisponibleCampus() == 0);
+        verificar("Dos primeras entradas llenan Aulario a 100",
+                paso1.isAutorizado() && paso2.isAutorizado() && tAulario.getAforoDisponible() == 0);
+        verificar("Tercera entrada en Aulario rechazada al llenarse el aforo",
+                !paso3Bloqueado.isAutorizado() && tAulario.getPersonasEnCentro() == 100);
+        verificar("Entrada en Talleres funciona de forma independiente",
+                pasoTalleres.isAutorizado() && tTalleres.getPersonasEnCentro() == 11);
 
-        Fichaje copiaSeguraTorno = tNorte.crearCopiaDefensivaUltimo();
+        Fichaje copiaSeguraTorno = tTalleres.crearCopiaDefensivaUltimo();
         copiaSeguraTorno.setMotivo("Intento de alteración externa");
         verificar("Copia defensiva de Torno protege su historial interno",
-                tNorte.getUltimoFichaje().getMotivo().equals("Acceso concedido"));
+                tTalleres.getUltimoFichaje().getMotivo().equals("Acceso concedido"));
 
-        campusTest.activarEvacuacion();
-        Fichaje salidaEnVacio = tNorte.registrarSalida("FANTASMA");
-        verificar("Evacuación vacía el campus y la guardia underflow bloquea salidas en 0",
-                campusTest.getPersonasEnCentro() == 0 && !salidaEnVacio.isAutorizado());
+        tTalleres.activarEvacuacion();
+        Fichaje salidaEnVacio = tTalleres.registrarSalida("FANTASMA");
+        verificar("Evacuación vacía el edificio y la guardia underflow bloquea salidas en 0",
+                tTalleres.getPersonasEnCentro() == 0 && !salidaEnVacio.isAutorizado());
 
         // ---------------------------------------------------------------------
         // RESUMEN FINAL DE LA SUITE DE PRUEBAS
@@ -9988,10 +9826,10 @@ En lugar de probar tu proyecto tecleando datos a mano en el menú cada vez que t
 2. Añade arriba dos contadores estáticos (`totalPruebas` y `pruebasSuperadas`) y un método `public static void comprobar(String nombrePrueba, boolean condicion)` que imprima `[OK]` si `condicion` es `true` o `[FALLO]` si es `false`.
 3. Escribe dentro de `main` **al menos 5 comprobaciones automáticas** (sin usar `Scanner`) según tu proyecto:
 
-* **Aventura conversacional:** (1) Crea un `Personaje` y comprueba que nace vivo con su salud inicial; (2) intenta ponerle salud negativa con `setSalud(-50)` y comprueba que se queda en `0` (`estaVivo()` da `false`); (3) haz que el héroe ataque a un enemigo y comprueba que la vida del enemigo baja exactamente lo esperado; (4) haz un clon con el constructor copia y comprueba que `==` es `false` y `equals` es `true`; (5) comprueba que al compartir al mismo héroe entre dos `Escena`, el daño de la primera se mantiene en la segunda.
-* **Motor de recomendación:** (1) Crea un `Item` con el constructor corto y comprueba sus valores iniciales; (2) prueba `setValoracionMedia(15.0)` y `(-2.0)` comprobando que no se sale del rango `[0, 10]`; (3) comprueba `esMejorQue(...)` entre un ítem con `9.0` y otro con `5.0`; (4) comprueba constructor copia y `equals`; (5) comprueba que cambiar el multiplicador de una `Etiqueta` compartida afecta a dos `Usuario` distintos.
-* **Simulador de físicas 2D:** (1) Crea una `Bola` quieta y comprueba que su rapidez es `0.0`; (2) intenta poner coordenadas negativas con `setX(-20)` y comprueba que se corrige a `0.0`; (3) calcula `distanciaHasta` entre una bola en `(0, 0)` y otra en `(3, 4)` comprobando que da `5.0`; (4) clona una bola y verifica que mover solo el clon no mueve la original; (5) comprueba que cambiar la gravedad en `EntornoFisico` compartido afecta a dos escenarios/bolas.
-* **Bóveda de contraseñas:** (1) Comprueba que `Credencial.esClaveSegura("123")` da `false` y con 8 o más caracteres da `true`; (2) intenta cambiar la contraseña a `"abc"` con `setClave` y verifica que no deja cambiarla; (3) comprueba que `getClave()` devuelve asteriscos y no la clave real; (4) comprueba constructor copia y `equals`; (5) comprueba que endurecer `PoliticaSeguridad` compartida afecta a dos bóvedas distintas.
+* **Aventura conversacional:** (1) Crea un `Personaje` y comprueba que nace vivo con su salud inicial; (2) intenta ponerle salud negativa con `setSalud(-50)` y comprueba que se queda en `0` (`estaVivo()` da `false`); (3) haz que el héroe ataque a un enemigo y comprueba que la vida del enemigo baja exactamente lo esperado; (4) haz un clon con el constructor copia y comprueba que `==` es `false` y `equals` es `true`; (5) en `Escena`, juega un asalto y comprueba que se modifica correctamente el estado de los combatientes.
+* **Motor de recomendación:** (1) Crea un `Item` con el constructor corto y comprueba sus valores iniciales; (2) prueba `setValoracionMedia(15.0)` y `(-2.0)` comprobando que no se sale del rango `[0, 10]`; (3) comprueba `esMejorQue(...)` entre un ítem con `9.0` y otro con `5.0`; (4) comprueba constructor copia y `equals`; (5) en `Usuario`, evalúa varios ítems seguidos y comprueba que `mejorItem` conserva automáticamente el de mayor puntuación.
+* **Simulador de físicas 2D:** (1) Crea una `Bola` quieta y comprueba que su rapidez es `0.0`; (2) intenta poner coordenadas negativas con `setX(-20)` y comprueba que se corrige a `0.0`; (3) calcula `distanciaHasta` entre una bola en `(0, 0)` y otra en `(3, 4)` comprobando que da `5.0`; (4) clona una bola y verifica que mover solo el clon no mueve la original; (5) en `Escenario`, avanza un paso cerca del borde límite y comprueba que la bola rebota invirtiendo el signo de su velocidad.
+* **Bóveda de contraseñas:** (1) Comprueba que `Credencial.esClaveSegura("123")` da `false` y con 8 o más caracteres da `true`; (2) intenta cambiar la contraseña a `"abc"` con `setClave` y verifica que no deja cambiarla; (3) comprueba que `getClave()` devuelve asteriscos y no la clave real; (4) comprueba constructor copia y `equals`; (5) prueba dos instancias independientes de `PoliticaSeguridad` (mínimo 8 frente a 14 caracteres) auditando una misma clave de 10 caracteres.
 
 4. Pulsa el botón verde de **Run** sobre `PruebasProyecto.java` y comprueba que todas las pruebas imprimen `[OK]` en menos de un segundo.
 
@@ -10016,1354 +9854,3 @@ Los errores reales suelen ocurrir cuando llegan datos inesperados al límite o v
    * Pasar **`null`** al constructor copia (`new TuClase(null)`) y a tu método de interacción entre dos objetos (por ejemplo, `atacar(null)`, `esMejorQue(null)`, `distanciaHasta(null)` o `mismoUsuarioQue(null)`).
    * Pasar una cadena vacía `""` o llena de espacios `"   "` a tus *setters* de texto.
 2. Ejecuta `PruebasProyecto.java` y certifica que ninguna de las nuevas pruebas lanza un error rojo (`NullPointerException`), logrando el **100 % de `[OK]`** en toda la batería.
-
----
-
-### Día 47 - 2 sesiones
-
----
-
-#### 1. Caso guía en AzaharTech
-
-Son las 15:00 h del **jueves 3 de diciembre de 2026**. En la sede de **AzaharTech** en Castellón de la Plana, el equipo afronta la última jornada lectiva del **Sprint 4**. Mañana concluye oficialmente el sprint y la semana próxima arrancará el **Hito de Consolidación del 1.er Trimestre**.
-
-En la pantalla principal, **Laia Claramunt** proyecta el árbol completo de paquetes del proyecto del **IES El Caminàs** junto a **Alba Torres** y **Pau Ferrer**:
-
-> *«Equipo: mirad el camino recorrido desde aquel primer `ControlAccesoQR v1.0` de septiembre. Hemos pasado de un único archivo con variables sueltas a una **arquitectura orientada a objetos distribuida en cuatro paquetes** (`modelo`, `dispositivos`, `app`, `pruebas`), con entidades encapsuladas, constructores sobrecargados, contadores `static`, agregación compartida, copia defensiva, `equals`, documentación Javadoc y batería de pruebas automatizadas.*
->
-> *Antes de emitir la versión definitiva **`v4.0 Oficial`**, debemos pasar nuestra última auditoría de calidad en IntelliJ. Al revisar el archivo `ControlAccesoQR.java`, el inspector del IDE todavía nos marca un pequeño aviso amarillo (*warning*) en la Opción 4:*
-> ```java
-> boolean falloCritico = (torno == 3 && canal == 2 && false);
-> ```
-> *Esa condición `&& false` escrita a mano para simular un fallo provoca un aviso de código muerto, y además esa lógica de diagnóstico del campus pertenece a `Campus.java`, no al menú de consola.*
->
-> *Hoy realizaremos la limpieza final para conseguir **cero advertencias en el código**, completaremos las pruebas automatizadas sobre ese diagnóstico, certificaremos el Javadoc y etiquetaremos visualmente la entrega `v4.0` desde IntelliJ»*.
-
----
-
-#### 2. Fundamento teórico: evolución arquitectónica, inspección estática y cierre de *Release*
-
-##### A. Retrospectiva de la evolución arquitectónica del 1.er Trimestre
-
-El software del **IES El Caminàs** ha evolucionado de forma incremental a través de cuatro sprints estructurados:
-
-```mermaid
-flowchart TD
-    S1["<b>Sprint 1 (v1.0):</b><br/>Variables primitivas, operadores,<br/>constantes y salida con printf"] --> S2["<b>Sprint 2 (v2.0):</b><br/>Clases del JDK (Random, Math, String, LocalTime)<br/>y primeros métodos static propios"]
-    S2 --> S3["<b>Sprint 3 (v3.0):</b><br/>Estructuras de control (if-else, switch, try-catch)<br/>y bucles SESE sin saltos abruptos"]
-    S3 --> S4["<b>Sprint 4 (v4.0 Oficial):</b><br/>POO propia multi-archivo, encapsulación, constructores,<br/>static, composición, equals, Javadoc y pruebas"]
-```
-
-##### B. Mapa definitivo de arquitectura en `v4.0 Oficial`
-
-```mermaid
-flowchart LR
-    subgraph App ["📦 es.azahartech.caminas.app"]
-        Main["<b>ControlAccesoQR.java</b><br/>Capa de consola (UI)"]
-    end
-
-    subgraph Pruebas ["📦 es.azahartech.caminas.pruebas"]
-        Test["<b>PruebasSistemaAcceso.java</b><br/>Suite automática (AAA)"]
-    end
-
-    subgraph Disp ["📦 es.azahartech.caminas.dispositivos"]
-        Torno["<b>Torno.java</b><br/>Dispositivo físico"]
-    end
-
-    subgraph Mod ["📦 es.azahartech.caminas.modelo"]
-        Campus["<b>Campus.java</b><br/>Estado compartido"]
-        Fichaje["<b>Fichaje.java</b><br/>Entidad de registro"]
-    end
-
-    Main --> Torno
-    Main --> Campus
-    Main --> Fichaje
-    Test --> Torno
-    Test --> Campus
-    Test --> Fichaje
-    Torno o-- Campus
-    Torno *-- Fichaje
-```
-
-##### C. Lista de verificación de calidad (*Definition of Done* de AzaharTech)
-
-Antes de dar por cerrada una versión oficial (*Release*), todo equipo de AzaharTech ejecuta cinco comprobaciones obligatorias:
-
-```mermaid
-flowchart LR
-    P1["<b>1. Formato e Imports</b><br/>Ctrl+Alt+L y Ctrl+Alt+O<br/>en todos los archivos"] --> P2["<b>2. Inspección IDE</b><br/>Code -> Inspect Code<br/>(0 advertencias amarillas)"]
-    P2 --> P3["<b>3. Javadoc Limpio</b><br/>Generate JavaDoc<br/>(0 warnings)"]
-    P3 --> P4["<b>4. Pruebas Verdes</b><br/>PruebasSistemaAcceso<br/>(100% [OK])"]
-    P4 --> P5["<b>5. Entrega Visual Git</b><br/>Commit, Push y Tag<br/>desde IntelliJ IDEA"]
-```
-
----
-
-#### 3. Evolución del caso guía a `ControlAccesoQR v4.0 Oficial`
-
-Cerramos el Sprint 4 liberando la versión **`v4.0 Oficial`**:
-1. **Refactorización final en `Campus.java`:** Se traslada la inspección matricial perimetral (3 tornos $\times$ 4 canales) al método `ejecutarDiagnosticoPerimetral(boolean simularSabotaje)`, eliminando el literal muerto `&& false` que generaba advertencias en IntelliJ y permitiendo probar ambos escenarios (sano y sabotaje).
-2. **Adelgazamiento final de `ControlAccesoQR.java`:** La Opción `[4]` del menú queda reducida a una única llamada limpia a `iesElCaminas.ejecutarDiagnosticoPerimetral(false);`.
-3. **Ampliación de `PruebasSistemaAcceso.java`:** Se añaden 2 pruebas automáticas para certificar el diagnóstico perimetral tanto en estado normal como en simulación de sabotaje (**17 / 17 pruebas superadas**).
-4. **Cero advertencias:** Todos los archivos cumplen con autoformateo, optimización de `import`, Javadoc completo y principio SESE estricto.
-
-##### A. Comparativa de cambios respecto a v3.11 (`diff`)
-
-```diff
-  // =========================================================================
-  // ARCHIVO: es/azahartech/caminas/modelo/Campus.java
-  // =========================================================================
-+ private static final int TOTAL_TORNOS_CAMPUS = 3;
-+ private static final int CANALES_POR_TORNO = 4;
-+
-+ /**
-+  * Ejecuta el barrido matricial SESE de los 3 tornos y sus 4 canales.
-+  * @param simularSabotaje {@code true} para simular alarma crítica; {@code false} en uso normal.
-+  * @return {@code true} si la inspección finaliza sin incidencias; {@code false} si hubo sabotaje.
-+  */
-+ public boolean ejecutarDiagnosticoPerimetral(boolean simularSabotaje) { ... }
-
-  // =========================================================================
-  // ARCHIVO: es/azahartech/caminas/app/ControlAccesoQR.java (v4.0 Oficial)
-  // =========================================================================
-- private static final int TOTAL_TORNOS_CAMPUS = 3;
-- private static final int CANALES_POR_TORNO = 4;
-
-  case 4:
--     // [Bucle doble de 25 líneas con condición muerta && false en main]
-+     iesElCaminas.ejecutarDiagnosticoPerimetral(false);
-      break;
-
-  // =========================================================================
-  // ARCHIVO: es/azahartech/caminas/pruebas/PruebasSistemaAcceso.java
-  // =========================================================================
-+ verificar("Barrido perimetral sano devuelve true", campusTest.ejecutarDiagnosticoPerimetral(false));
-+ verificar("Simulación de sabotaje perimetral detiene barrido y devuelve false",
-+         !campusTest.ejecutarDiagnosticoPerimetral(true));
-```
-
-##### B. Foco en la consolidación: diagnóstico parametrizado sin advertencias en `Campus`
-
-Observa cómo al mover el método a `Campus` y parametrizar la simulación, desaparece el código muerto y el `main` queda completamente limpio:
-
-```java
-// -------------------------------------------------------------------------
-// En Campus.java (v4.0 Oficial): Diagnóstico matricial SESE sin advertencias
-// -------------------------------------------------------------------------
-public boolean ejecutarDiagnosticoPerimetral(boolean simularSabotaje) {
-    boolean alarmaSabotajeDetectada = false;
-
-    for (int torno = 1; torno <= TOTAL_TORNOS_CAMPUS && !alarmaSabotajeDetectada; torno++) {
-        String nombreAcceso = switch (torno) {
-            case 1 -> "Vestíbulo Central  | ";
-            case 2 -> "Puerta Norte Ciclos| ";
-            case 3 -> "Puerta Sur Talleres| ";
-            default -> "Acceso Perimetral  | ";
-        };
-        System.out.print(nombreAcceso);
-
-        for (int canal = 1; canal <= CANALES_POR_TORNO && !alarmaSabotajeDetectada; canal++) {
-            if (torno == 2 && canal == 2) {
-                System.out.print("[REVISIÓN] ");
-            } else if (simularSabotaje && torno == 3 && canal == 2) {
-                System.out.print("[SABOTAJE] ");
-                alarmaSabotajeDetectada = true;
-            } else {
-                System.out.printf("[C%d: OK]   ", canal);
-            }
-        }
-        System.out.println();
-    }
-
-    if (alarmaSabotajeDetectada) {
-        System.out.println(">> [ALERTA DE SEGURIDAD]: Barrido perimetral detenido por fallo crítico.");
-    }
-    return !alarmaSabotajeDetectada;
-}
-```
-
-##### C. Código fuente completo integrado (`Release v4.0 Oficial`)
-
-<details>
-<summary><b>🔍 Desplegar release final v4.0 Oficial (5 archivos en 4 paquetes)</b></summary>
-
-**Archivo 1: `pr/src/es/azahartech/caminas/modelo/Fichaje.java`**
-```java
-package es.azahartech.caminas.modelo;
-
-import java.time.LocalTime;
-
-/**
- * Entidad de dominio que representa un registro de tránsito (entrada o salida)
- * en los tornos del IES El Caminàs.
- * <p>
- * Gestiona de forma autónoma su numeración secuencial única mediante contadores
- * {@code static}, encapsula sus atributos privados con validación defensiva,
- * ofrece soporte para copia independiente e implementa igualdad lógica estándar.
- * </p>
- *
- * @author Equipo AzaharTech (Alba Torres, Pau Ferrer, Laia Claramunt)
- * @version 4.0 Oficial (Diciembre 2026)
- * @since JDK 21 LTS
- */
-public class Fichaje {
-
-    /** Temperatura corporal mínima válida de lectura de sensor (en ºC). */
-    public static final double TEMP_MIN_SEGURA = 35.0;
-    /** Temperatura corporal máxima admitida sin fiebre (en ºC). */
-    public static final double TEMP_MAX_FIEBRE = 37.5;
-    /** Longitud reglamentaria exacta de un DNI español estándar. */
-    public static final int LONGITUD_DNI = 9;
-
-    private static int ultimoIdAsignado = 1042;
-    private static int totalFichajesCreados = 0;
-
-    private int id;
-    private String dni;
-    private String nombre;
-    private char perfil;
-    private char sentido;
-    private double temperatura;
-    private boolean autorizado;
-    private String motivo;
-    private String token;
-    private LocalTime hora;
-
-    /**
-     * Constructor maestro para registrar tránsitos detallados (habitualmente entradas).
-     * Asigna automáticamente un identificador único autoincremental y la hora actual.
-     *
-     * @param dni         Documento de identidad del solicitante (se normaliza en mayúsculas).
-     * @param nombre      Nombre completo de la persona (si está vacío se asigna {@code "N/D"}).
-     * @param perfil      Carácter de perfil ({@code 'E'}, {@code 'D'}, {@code 'V'} o {@code 'A'}).
-     * @param sentido     Sentido del tránsito ({@code 'E'} entrada o {@code 'S'} salida).
-     * @param temperatura Lectura térmica corporal en ºC (acotada al rango {@code [0.0, 60.0]}).
-     * @param autorizado  {@code true} si el paso fue concedido; {@code false} si fue denegado.
-     * @param motivo      Justificación o resultado descriptivo de la validación.
-     * @param token       Código QR generado para el tránsito.
-     */
-    public Fichaje(String dni, String nombre, char perfil, char sentido,
-                   double temperatura, boolean autorizado, String motivo, String token) {
-        ultimoIdAsignado++;
-        totalFichajesCreados++;
-        this.id = ultimoIdAsignado;
-
-        this.dni = (dni == null || dni.isBlank()) ? "N/D" : dni.trim().toUpperCase();
-        this.setNombre(nombre);
-        this.perfil = perfil;
-        this.sentido = (sentido == 'S') ? 'S' : 'E';
-        this.setTemperatura(temperatura);
-        this.autorizado = autorizado;
-        this.setMotivo(motivo);
-        this.token = (token == null || token.isBlank()) ? "N/D" : token;
-        this.hora = LocalTime.now();
-    }
-
-    /**
-     * Constructor sobrecargado simplificado para tránsitos de salida ({@code 'S'}).
-     * Delega en el constructor maestro asignando valores neutros a los campos no requeridos.
-     *
-     * @param nombre     Nombre completo de la persona que abandona el campus.
-     * @param sentido    Sentido del tránsito (generalmente {@code 'S'}).
-     * @param autorizado {@code true} si la salida pudo efectuarse; {@code false} en caso contrario.
-     * @param motivo     Observación resultante de la operación de salida.
-     */
-    public Fichaje(String nombre, char sentido, boolean autorizado, String motivo) {
-        this("N/D", nombre, '?', sentido, 0.0, autorizado, motivo, "N/D");
-    }
-
-    /**
-     * Constructor copia que fabrica una nueva instancia independiente en el Heap
-     * replicando exactamente los atributos de un fichaje existente.
-     *
-     * @param original Instancia {@link Fichaje} origen cuyos datos se desean clonar.
-     *                 Si es {@code null}, genera un registro vacío seguro con nuevo ID.
-     */
-    public Fichaje(Fichaje original) {
-        if (original != null) {
-            this.id = original.id;
-            this.dni = original.dni;
-            this.nombre = original.nombre;
-            this.perfil = original.perfil;
-            this.sentido = original.sentido;
-            this.temperatura = original.temperatura;
-            this.autorizado = original.autorizado;
-            this.motivo = original.motivo;
-            this.token = original.token;
-            this.hora = original.hora;
-        } else {
-            ultimoIdAsignado++;
-            totalFichajesCreados++;
-            this.id = ultimoIdAsignado;
-            this.dni = "N/D";
-            this.nombre = "N/D";
-            this.perfil = '?';
-            this.sentido = 'E';
-            this.temperatura = 0.0;
-            this.autorizado = false;
-            this.motivo = "Copia de origen nulo";
-            this.token = "N/D";
-            this.hora = LocalTime.now();
-        }
-    }
-
-    /**
-     * Consulta la cantidad total de objetos {@link Fichaje} fabricados en memoria durante la sesión.
-     *
-     * @return Número acumulado de instancias creadas mediante los constructores principales.
-     */
-    public static int getTotalFichajesCreados() {
-        return totalFichajesCreados;
-    }
-
-    /**
-     * Obtiene el último identificador numérico asignado por el contador estático de la clase.
-     *
-     * @return Último ID secuencial asignado.
-     */
-    public static int getUltimoIdAsignado() {
-        return ultimoIdAsignado;
-    }
-
-    /**
-     * Calcula el siguiente identificador disponible que recibirá la próxima instancia.
-     *
-     * @return Siguiente número de registro consecutivo.
-     */
-    public static int getSiguienteId() {
-        return ultimoIdAsignado + 1;
-    }
-
-    /**
-     * Valida si una temperatura corporal se encuentra dentro del rango biométrico admitido.
-     *
-     * @param temperatura Valor de temperatura medido en grados Celsius.
-     * @return {@code true} si está entre {@link #TEMP_MIN_SEGURA} y {@link #TEMP_MAX_FIEBRE};
-     *         {@code false} en caso contrario.
-     */
-    public static boolean esTemperaturaSegura(double temperatura) {
-        return (temperatura >= TEMP_MIN_SEGURA && temperatura <= TEMP_MAX_FIEBRE);
-    }
-
-    /**
-     * Comprueba si una cadena cumple con la longitud reglamentaria de un DNI.
-     *
-     * @param dni Cadena del documento a evaluar.
-     * @return {@code true} si no es nula y tiene exactamente {@link #LONGITUD_DNI} caracteres.
-     */
-    public static boolean esDniValido(String dni) {
-        return (dni != null && dni.length() == LONGITUD_DNI);
-    }
-
-    /**
-     * Verifica si el carácter de perfil corresponde a un colectivo autorizado del centro.
-     *
-     * @param perfil Carácter identificador del rol.
-     * @return {@code true} para {@code 'E'}, {@code 'D'}, {@code 'V'} o {@code 'A'};
-     *         {@code false} para cualquier otro carácter.
-     */
-    public static boolean esPerfilValido(char perfil) {
-        boolean autorizado;
-        switch (perfil) {
-            case 'E':
-            case 'D':
-            case 'V':
-            case 'A':
-                autorizado = true;
-                break;
-            default:
-                autorizado = false;
-                break;
-        }
-        return autorizado;
-    }
-
-    /** @return Número entero identificador único del fichaje. */
-    public int getId() { return this.id; }
-    /** @return Cadena con el DNI normalizado o {@code "N/D"} si no aplica. */
-    public String getDni() { return this.dni; }
-    /** @return Nombre completo normalizado en mayúsculas. */
-    public String getNombre() { return this.nombre; }
-    /** @return Código de perfil ({@code 'E'}, {@code 'D'}, {@code 'V'}, {@code 'A'} o {@code '?'}). */
-    public char getPerfil() { return this.perfil; }
-    /** @return {@code 'E'} para entrada o {@code 'S'} para salida. */
-    public char getSentido() { return this.sentido; }
-    /** @return Lectura térmica corporal en grados Celsius. */
-    public double getTemperatura() { return this.temperatura; }
-    /** @return {@code true} si el paso fue concedido; {@code false} si fue denegado. */
-    public boolean isAutorizado() { return this.autorizado; }
-    /** @return Texto descriptivo del motivo o resultado de la validación. */
-    public String getMotivo() { return this.motivo; }
-    /** @return Cadena con el token QR generado o {@code "N/D"}. */
-    public String getToken() { return this.token; }
-    /** @return Marca temporal {@link LocalTime} del instante de creación. */
-    public LocalTime getHora() { return this.hora; }
-
-    /**
-     * Modifica el nombre del solicitante normalizándolo a mayúsculas sin espacios externos.
-     *
-     * @param nombre Nuevo nombre a asignar. Si es {@code null} o está vacío, asigna {@code "N/D"}.
-     */
-    public void setNombre(String nombre) {
-        if (nombre == null || nombre.trim().isEmpty()) {
-            this.nombre = "N/D";
-        } else {
-            this.nombre = nombre.trim().toUpperCase();
-        }
-    }
-
-    /**
-     * Actualiza la lectura térmica validando que pertenezca al rango físico {@code [0.0, 60.0]}.
-     *
-     * @param temperatura Nueva lectura térmica en ºC. Valores fuera de rango se ajustan a {@code 0.0}.
-     */
-    public void setTemperatura(double temperatura) {
-        if (temperatura >= 0.0 && temperatura <= 60.0) {
-            this.temperatura = temperatura;
-        } else {
-            this.temperatura = 0.0;
-        }
-    }
-
-    /**
-     * Actualiza o rectifica el motivo descriptivo del registro de fichaje.
-     *
-     * @param motivo Nueva observación administrativa. Si está en blanco se asigna {@code "Sin evaluar"}.
-     */
-    public void setMotivo(String motivo) {
-        if (motivo == null || motivo.trim().isEmpty()) {
-            this.motivo = "Sin evaluar";
-        } else {
-            this.motivo = motivo.trim();
-        }
-    }
-
-    /**
-     * Traduce el código de carácter del perfil a su denominación institucional legible.
-     *
-     * @return Descripción textual del colectivo.
-     */
-    public String obtenerPerfilLegible() {
-        String descripcion;
-        switch (this.perfil) {
-            case 'E': descripcion = "Estudiante Oficial"; break;
-            case 'D': descripcion = "Docente / Claustro"; break;
-            case 'V': descripcion = "Visita Externa / Proveedor"; break;
-            case 'A': descripcion = "Personal de Administración y Servicios (PAS)"; break;
-            default:  descripcion = "No especificado"; break;
-        }
-        return descripcion;
-    }
-
-    /**
-     * Determina la zona del campus autorizada para el perfil de este fichaje.
-     *
-     * @return Nombre de la zona física habilitada para el acceso.
-     */
-    public String obtenerZonaAutorizada() {
-        String zona;
-        switch (this.perfil) {
-            case 'E': zona = "Aulas Docentes y Talleres de Informática"; break;
-            case 'D': zona = "Departamentos Didácticos, Aulas y Sala de Profesores"; break;
-            case 'V': zona = "Secretaría, Conserjería y Despachos de Dirección"; break;
-            case 'A': zona = "Área de Gestión Administrativa y Archivo Central"; break;
-            default:  zona = "Acceso Denegado / Zona No Autorizada"; break;
-        }
-        return zona;
-    }
-
-    /**
-     * Calcula el límite máximo de permanencia permitido en el recinto según el perfil.
-     *
-     * @return Tiempo máximo de estancia expresado en minutos.
-     */
-    public int obtenerEstanciaMaximaMinutos() {
-        int estanciaMinutos;
-        switch (this.perfil) {
-            case 'E': estanciaMinutos = 360; break;
-            case 'D': estanciaMinutos = 480; break;
-            case 'V': estanciaMinutos = 120; break;
-            case 'A': estanciaMinutos = 420; break;
-            default:  estanciaMinutos = 0; break;
-        }
-        return estanciaMinutos;
-    }
-
-    /**
-     * Compara si este fichaje comparte exactamente el mismo DNI válido con otro registro,
-     * útil para prevenir lecturas dobles accidentales (anti-rebote).
-     *
-     * @param otro Otro objeto {@link Fichaje} contra el que comparar el DNI.
-     * @return {@code true} si {@code otro} no es nulo y ambos poseen idéntico DNI válido;
-     *         {@code false} en caso contrario.
-     */
-    public boolean esMismoSolicitante(Fichaje otro) {
-        boolean mismo = false;
-        if (otro != null && !this.dni.equals("N/D")) {
-            mismo = this.dni.equals(otro.getDni());
-        }
-        return mismo;
-    }
-
-    /**
-     * Evalúa la igualdad lógica de contenido frente a otro objeto.
-     *
-     * @param obj Objeto de referencia a comparar contra esta instancia.
-     * @return {@code true} si {@code obj} es un {@link Fichaje} con igual ID, sentido,
-     *         autorización, DNI, nombre y motivo; {@code false} si es nulo o difiere.
-     */
-    @Override
-    public boolean equals(Object obj) {
-        boolean iguales = false;
-        if (this == obj) {
-            iguales = true;
-        } else if (obj instanceof Fichaje otro) {
-            iguales = (this.id == otro.id)
-                    && (this.sentido == otro.sentido)
-                    && (this.autorizado == otro.autorizado)
-                    && this.dni.equals(otro.dni)
-                    && this.nombre.equals(otro.nombre)
-                    && this.motivo.equals(otro.motivo);
-        }
-        return iguales;
-    }
-
-    /**
-     * Devuelve la representación textual formateada del registro de fichaje.
-     *
-     * @return Cadena resumen legible con ID, sentido, nombre, rol, veredicto, motivo y hora.
-     */
-    @Override
-    public String toString() {
-        String detalleRol = (this.sentido == 'S') ? "Tránsito exterior" : obtenerPerfilLegible();
-        return String.format("#%d [%s] %s (%s) | %s | %s | %s",
-                this.id,
-                this.sentido == 'S' ? "SALIDA" : "ENTRADA",
-                this.nombre,
-                detalleRol,
-                this.autorizado ? "AUTORIZADO" : "DENEGADO",
-                this.motivo,
-                this.hora.withNano(0));
-    }
-}
-```
-
-**Archivo 2: `pr/src/es/azahartech/caminas/modelo/Campus.java`**
-```java
-package es.azahartech.caminas.modelo;
-
-/**
- * Entidad de dominio que centraliza el estado global compartido del campus educativo.
- * <p>
- * Diseñada para ser compartida por agregación entre múltiples instancias de
- * {@code Torno}, garantizando un control sincronizado de aforo, picos térmicos,
- * diagnóstico perimetral SESE y evacuación de emergencia.
- * </p>
- *
- * @author Equipo AzaharTech (Alba Torres, Pau Ferrer, Laia Claramunt)
- * @version 4.0 Oficial (Diciembre 2026)
- * @since JDK 21 LTS
- */
-public class Campus {
-
-    private static final double FACTOR_PORCENTAJE = 100.0;
-    private static final int TOTAL_TORNOS_CAMPUS = 3;
-    private static final int CANALES_POR_TORNO = 4;
-
-    private String nombre;
-    private int aforoMaximo;
-    private int personasEnCentro;
-
-    private int totalProcesados;
-    private int totalAutorizados;
-    private int totalDenegados;
-
-    private double tempMaxima;
-    private double tempMinima;
-    private int minutosEstanciaAcumulados;
-
-    /**
-     * Inicializa el estado global del campus con una capacidad y ocupación inicial dadas.
-     *
-     * @param nombre            Denominación oficial del recinto educativo.
-     * @param aforoMaximo       Capacidad máxima legal de personas admitidas simultáneamente.
-     * @param personasIniciales Ocupación de partida al arrancar la jornada (acotada al aforo).
-     */
-    public Campus(String nombre, int aforoMaximo, int personasIniciales) {
-        this.nombre = (nombre == null || nombre.isBlank()) ? "Campus Central" : nombre.trim();
-        this.aforoMaximo = Math.max(1, aforoMaximo);
-        this.personasEnCentro = Math.max(0, Math.min(personasIniciales, this.aforoMaximo));
-
-        this.totalProcesados = 0;
-        this.totalAutorizados = 0;
-        this.totalDenegados = 0;
-
-        this.tempMaxima = -1.0;
-        this.tempMinima = 100.0;
-        this.minutosEstanciaAcumulados = 0;
-    }
-
-    /** @return Nombre oficial del centro educativo. */
-    public String getNombre() { return this.nombre; }
-    /** @return Plazas totales máximas admitidas en el recinto. */
-    public int getAforoMaximo() { return this.aforoMaximo; }
-    /** @return Número actual de ocupantes dentro del campus. */
-    public int getPersonasEnCentro() { return this.personasEnCentro; }
-    /** @return Diferencia entre {@link #getAforoMaximo()} y {@link #getPersonasEnCentro()}. */
-    public int getAforoDisponible() { return this.aforoMaximo - this.personasEnCentro; }
-    /** @return {@code true} si hay al menos una plaza libre; {@code false} si el recinto está completo. */
-    public boolean hayAforoDisponible() { return this.getAforoDisponible() > 0; }
-
-    /**
-     * Incrementa los contadores globales contabilizando un intento de tránsito denegado.
-     */
-    public void registrarIntentoDenegado() {
-        this.totalProcesados++;
-        this.totalDenegados++;
-    }
-
-    /**
-     * Registra una entrada autorizada, incrementando la ocupación global y actualizando
-     * los extremos térmicos y los minutos de estancia acumulados.
-     *
-     * @param temperatura     Temperatura registrada en el acceso (en ºC).
-     * @param minutosEstancia Duración prevista de la estancia para cálculo de promedios.
-     */
-    public void registrarEntradaExitosa(double temperatura, int minutosEstancia) {
-        this.totalProcesados++;
-        this.totalAutorizados++;
-        if (this.personasEnCentro < this.aforoMaximo) {
-            this.personasEnCentro++;
-        }
-        this.tempMaxima = Math.max(this.tempMaxima, temperatura);
-        this.tempMinima = Math.min(this.tempMinima, temperatura);
-        this.minutosEstanciaAcumulados += Math.max(0, minutosEstancia);
-    }
-
-    /**
-     * Intenta registrar la salida de una persona aplicando protección contra subdesbordamiento.
-     *
-     * @return {@code true} si había ocupantes y se decrementó el aforo;
-     *         {@code false} si el recinto ya figuraba vacío.
-     */
-    public boolean intentarRegistrarSalida() {
-        this.totalProcesados++;
-        boolean exito;
-        if (this.personasEnCentro > 0) {
-            this.personasEnCentro--;
-            this.totalAutorizados++;
-            exito = true;
-        } else {
-            this.totalDenegados++;
-            exito = false;
-        }
-        return exito;
-    }
-
-    /**
-     * Ejecuta el barrido matricial SESE de los 3 tornos del campus y sus 4 canales de paso.
-     *
-     * @param simularSabotaje {@code true} para simular una alarma crítica en el torno 3;
-     *                        {@code false} para ejecución operativa ordinaria.
-     * @return {@code true} si la inspección completa finaliza sin incidencias críticas;
-     *         {@code false} si se detuvo anticipadamente por alarma de sabotaje.
-     */
-    public boolean ejecutarDiagnosticoPerimetral(boolean simularSabotaje) {
-        boolean alarmaSabotajeDetectada = false;
-
-        for (int torno = 1; torno <= TOTAL_TORNOS_CAMPUS && !alarmaSabotajeDetectada; torno++) {
-            String nombreAcceso = switch (torno) {
-                case 1 -> "Vestíbulo Central  | ";
-                case 2 -> "Puerta Norte Ciclos| ";
-                case 3 -> "Puerta Sur Talleres| ";
-                default -> "Acceso Perimetral  | ";
-            };
-            System.out.print(nombreAcceso);
-
-            for (int canal = 1; canal <= CANALES_POR_TORNO && !alarmaSabotajeDetectada; canal++) {
-                if (torno == 2 && canal == 2) {
-                    System.out.print("[REVISIÓN] ");
-                } else if (simularSabotaje && torno == 3 && canal == 2) {
-                    System.out.print("[SABOTAJE] ");
-                    alarmaSabotajeDetectada = true;
-                } else {
-                    System.out.printf("[C%d: OK]   ", canal);
-                }
-            }
-            System.out.println();
-        }
-
-        if (alarmaSabotajeDetectada) {
-            System.out.println(">> [ALERTA DE SEGURIDAD]: Barrido perimetral detenido por fallo crítico.");
-        }
-        return !alarmaSabotajeDetectada;
-    }
-
-    /**
-     * Ejecuta el protocolo de vaciado progresivo de emergencia hasta llevar el aforo ocupado a cero.
-     */
-    public void activarEvacuacion() {
-        if (this.personasEnCentro == 0) {
-            System.out.println(">> El campus ya se encuentra completamente vacío.");
-        } else {
-            int loteSalidaSimultanea = 300;
-            int oleada = 1;
-
-            while (this.personasEnCentro > 0) {
-                int evacuadosLote = Math.min(this.personasEnCentro, loteSalidaSimultanea);
-                this.personasEnCentro -= evacuadosLote;
-                System.out.printf("  -> Oleada #%d: Desalojadas %d personas por salidas de emergencia (Ocupantes restantes: %d)%n",
-                        oleada, evacuadosLote, this.personasEnCentro);
-                oleada++;
-            }
-            System.out.println(">> CERTIFICACIÓN DE SEGURIDAD: Recinto 100% desalojado. Aforo íntegro restaurado.");
-        }
-    }
-
-    /**
-     * Imprime por consola el informe de telemetría global en vivo del campus,
-     * incluyendo la cuenta global de instancias {@link Fichaje} en memoria.
-     */
-    public void mostrarEstadoGlobal() {
-        double porcentajeOcupacion = ((double) this.personasEnCentro / this.aforoMaximo) * FACTOR_PORCENTAJE;
-        double estanciaMedia = this.totalAutorizados > 0
-                ? ((double) this.minutosEstanciaAcumulados / this.totalAutorizados) : 0.0;
-
-        System.out.printf("CAMPUS COMPARTIDO:        %s%n", this.nombre);
-        System.out.printf("OCUPACIÓN GLOBAL:         %d/%d personas (%6.2f %%)%n",
-                this.personasEnCentro, this.aforoMaximo, porcentajeOcupacion);
-        System.out.printf("PLAZAS LIBRES:            %d vacantes disponibles%n", this.getAforoDisponible());
-        System.out.printf("INSTANCIAS FICHAJE (RAM): %d objetos fabricados (Último ID: #%d)%n",
-                Fichaje.getTotalFichajesCreados(), Fichaje.getUltimoIdAsignado());
-        System.out.printf("PICO TÉRMICO MÁXIMO:      %.1f ºC%n", Math.max(0.0, this.tempMaxima));
-        System.out.printf("PICO TÉRMICO MÍNIMO:      %.1f ºC%n", this.tempMinima > 50.0 ? 0.0 : this.tempMinima);
-        System.out.printf("ESTANCIA PROMEDIO:        %.1f minutos (Total acumulado: %d min)%n",
-                estanciaMedia, this.minutosEstanciaAcumulados);
-    }
-
-    /**
-     * Emite el informe consolidado de auditoría al término de la jornada del campus.
-     */
-    public void mostrarAuditoriaFinal() {
-        System.out.println("\n======================================================================");
-        System.out.printf("   AUDITORÍA FINAL GLOBAL · %s%n", this.nombre);
-        System.out.println("======================================================================");
-        System.out.printf("TOTAL OPERACIONES EN CAMPUS:   %d%n", this.totalProcesados);
-        System.out.printf("OBJETOS FICHAJE CREADOS (RAM): %d%n", Fichaje.getTotalFichajesCreados());
-        System.out.printf("ACCESOS AUTORIZADOS (TOTAL):   %d%n", this.totalAutorizados);
-        System.out.printf("ACCESOS DENEGADOS (BLOQUEO):   %d%n", this.totalDenegados);
-        System.out.printf("OCUPACIÓN FINAL REGISTRADA:    %d personas%n", this.personasEnCentro);
-    }
-}
-```
-
-**Archivo 3: `pr/src/es/azahartech/caminas/dispositivos/Torno.java`**
-```java
-package es.azahartech.caminas.dispositivos;
-
-import es.azahartech.caminas.modelo.Campus;
-import es.azahartech.caminas.modelo.Fichaje;
-import java.util.Random;
-
-/**
- * Entidad de dispositivo que modela un torno físico de control de paso.
- * <p>
- * Comparte por agregación una instancia única de {@link Campus} para mantener el aforo
- * sincronizado con el resto de puertas, mientras conserva por composición su propio
- * historial reciente de objetos {@link Fichaje} y su generador {@link Random}.
- * </p>
- *
- * @author Equipo AzaharTech (Alba Torres, Pau Ferrer, Laia Claramunt)
- * @version 4.0 Oficial (Diciembre 2026)
- * @since JDK 21 LTS
- */
-public class Torno {
-
-    private static final String PREFIJO_CENTRO = "CAMINAS";
-    private static final int BASE_TOKEN_SEGURIDAD = 1000;
-    private static final int RANGO_TOKEN_SEGURIDAD = 9000;
-
-    private int idTerminal;
-    private String ubicacion;
-    private int operacionesLocales;
-
-    private Campus campus;
-
-    private Fichaje ultimoFichaje;
-    private Fichaje penultimoFichaje;
-    private Random generadorTokens;
-
-    /**
-     * Construye un nuevo torno físico conectado al campus indicado.
-     *
-     * @param idTerminal Identificador numérico del dispositivo (mínimo {@code 1}).
-     * @param ubicacion  Descripción de la puerta física donde está instalado.
-     * @param campus     Instancia compartida de {@link Campus}. Si es {@code null}, crea un respaldo seguro.
-     */
-    public Torno(int idTerminal, String ubicacion, Campus campus) {
-        this.idTerminal = Math.max(1, idTerminal);
-        this.ubicacion = (ubicacion == null || ubicacion.isBlank()) ? "Acceso General" : ubicacion.trim();
-        this.campus = (campus != null) ? campus : new Campus("Recinto de Respaldo", 1000, 0);
-        this.operacionesLocales = 0;
-
-        this.ultimoFichaje = null;
-        this.penultimoFichaje = null;
-        this.generadorTokens = new Random();
-    }
-
-    /** @return Identificador numérico del terminal. */
-    public int getIdTerminal() { return this.idTerminal; }
-    /** @return Nombre descriptivo de la ubicación física del torno. */
-    public String getUbicacion() { return this.ubicacion; }
-    /** @return Contador de operaciones gestionadas localmente por este torno. */
-    public int getOperacionesLocales() { return this.operacionesLocales; }
-    /** @return Número de vacantes libres actuales en el {@link Campus} asociado. */
-    public int getAforoDisponibleCampus() { return this.campus.getAforoDisponible(); }
-    /** @return Último objeto {@link Fichaje} registrado, o {@code null} si no hay registros. */
-    public Fichaje getUltimoFichaje() { return this.ultimoFichaje; }
-    /** @return Penúltimo objeto {@link Fichaje} registrado, o {@code null} si hay menos de dos. */
-    public Fichaje getPenultimoFichaje() { return this.penultimoFichaje; }
-
-    /**
-     * Devuelve un clon independiente (copia defensiva) del último {@link Fichaje}
-     * registrado en este torno, utilizando el constructor copia {@link Fichaje#Fichaje(Fichaje)}.
-     *
-     * @return Copia independiente del último fichaje, o {@code null} si no existen registros.
-     */
-    public Fichaje crearCopiaDefensivaUltimo() {
-        Fichaje copia = null;
-        if (this.ultimoFichaje != null) {
-            copia = new Fichaje(this.ultimoFichaje);
-        }
-        return copia;
-    }
-
-    private String construirTokenQR(String dni, int idFichaje) {
-        int codigoSec = BASE_TOKEN_SEGURIDAD + this.generadorTokens.nextInt(RANGO_TOKEN_SEGURIDAD);
-        String token = PREFIJO_CENTRO + "-" + dni;
-        token += "-T" + this.idTerminal;
-        token += "-SEC#" + codigoSec;
-        token += "-REG" + idFichaje;
-        return token;
-    }
-
-    private void registrarFichajeEnHistorial(Fichaje nuevo) {
-        this.penultimoFichaje = this.ultimoFichaje;
-        this.ultimoFichaje = nuevo;
-    }
-
-    /**
-     * Procesa una solicitud de salida por este torno, validando en el {@link Campus} que el
-     * recinto no esté vacío, y registra el {@link Fichaje} resultante.
-     *
-     * @param nombre Nombre completo de la persona que abandona las instalaciones.
-     * @return Instancia {@link Fichaje} de tipo salida con el resultado de la operación.
-     */
-    public Fichaje registrarSalida(String nombre) {
-        this.operacionesLocales++;
-        boolean salidaAutorizada = this.campus.intentarRegistrarSalida();
-        String motivoSalida = salidaAutorizada ? "Salida registrada" : "Recinto vacío";
-
-        Fichaje nuevoFichaje = new Fichaje(nombre, 'S', salidaAutorizada, motivoSalida);
-        this.registrarFichajeEnHistorial(nuevoFichaje);
-        return nuevoFichaje;
-    }
-
-    /**
-     * Evalúa todas las reglas de seguridad de una entrada mediante {@link Fichaje},
-     * actualiza el aforo del {@link Campus} si procede y almacena el registro generado.
-     *
-     * @param dni                    Documento identificativo del solicitante.
-     * @param nombre                 Nombre completo del solicitante.
-     * @param perfil                 Código de rol ({@code 'E'}, {@code 'D'}, {@code 'V'} o {@code 'A'}).
-     * @param temperatura            Lectura térmica en grados Celsius.
-     * @param datosSintacticamenteOk {@code true} si la lectura por teclado no arrojó errores de formato.
-     * @param motivoError            Texto del error previo en caso de fallo sintáctico.
-     * @return Nueva instancia {@link Fichaje} con el veredicto, token y marca horaria asignada.
-     */
-    public Fichaje registrarEntrada(String dni, String nombre, char perfil,
-                                    double temperatura, boolean datosSintacticamenteOk, String motivoError) {
-        this.operacionesLocales++;
-        boolean accesoConcedido = false;
-        String motivoFinal = motivoError;
-
-        if (!datosSintacticamenteOk) {
-            this.campus.registrarIntentoDenegado();
-        } else if (!Fichaje.esTemperaturaSegura(temperatura)) {
-            motivoFinal = "Temperatura anómala.";
-            this.campus.registrarIntentoDenegado();
-        } else if (!this.campus.hayAforoDisponible()) {
-            motivoFinal = "Aforo completo.";
-            this.campus.registrarIntentoDenegado();
-        } else if (!Fichaje.esDniValido(dni)) {
-            motivoFinal = "DNI no reglamentario.";
-            this.campus.registrarIntentoDenegado();
-        } else if (!Fichaje.esPerfilValido(perfil)) {
-            motivoFinal = "Perfil no catalogado.";
-            this.campus.registrarIntentoDenegado();
-        } else {
-            accesoConcedido = true;
-            this.campus.registrarEntradaExitosa(temperatura, 360);
-            motivoFinal = "Acceso concedido";
-        }
-
-        String token = this.construirTokenQR(dni, Fichaje.getSiguienteId());
-        Fichaje nuevoFichaje = new Fichaje(dni, nombre, perfil, 'E', temperatura,
-                accesoConcedido, motivoFinal, token);
-
-        this.registrarFichajeEnHistorial(nuevoFichaje);
-        return nuevoFichaje;
-    }
-
-    /**
-     * Procesa secuencialmente una cola de personas en modo ráfaga mientras exista aforo
-     * libre en el {@link Campus} y no salte un veto judicial de seguridad.
-     *
-     * @param personasEnCola Cantidad inicial de personas esperando en la fila del torno.
-     * @return Cantidad de personas que quedaron en espera si la cola se detuvo antes de vaciarse.
-     */
-    public int procesarRafaga(int personasEnCola) {
-        boolean vetoJudicialDetectado = false;
-
-        while (personasEnCola > 0 && this.campus.hayAforoDisponible() && !vetoJudicialDetectado) {
-            if (Fichaje.getUltimoIdAsignado() == 1044) {
-                System.out.println(">> [ALERTA JUDICIAL]: Credencial #1044 bloqueada. Suspendiendo cola en cabecera...");
-                vetoJudicialDetectado = true;
-            } else {
-                this.operacionesLocales++;
-                personasEnCola--;
-
-                double tempSimulada = 36.4 + (this.generadorTokens.nextDouble() * 0.5);
-                this.campus.registrarEntradaExitosa(tempSimulada, 360);
-
-                Fichaje fRafaga = new Fichaje("N/D", "USUARIO RÁFAGA", 'E', 'E',
-                        tempSimulada, true, "Paso automático en ráfaga", "CAMINAS-BURST");
-                this.registrarFichajeEnHistorial(fRafaga);
-            }
-        }
-        return personasEnCola;
-    }
-
-    /**
-     * Delega en el {@link Campus} compartido la activación del protocolo de evacuación de emergencia.
-     */
-    public void activarEvacuacion() {
-        this.campus.activarEvacuacion();
-    }
-
-    /**
-     * Imprime por consola la telemetría local de este torno, el estado global sincronizado
-     * del {@link Campus} y los dos últimos fichajes locales registrados.
-     */
-    public void mostrarTelemetria() {
-        System.out.printf("TORNO ACTIVO:             #%d (%s) | Operaciones locales: %d%n",
-                this.idTerminal, this.ubicacion, this.operacionesLocales);
-        this.campus.mostrarEstadoGlobal();
-
-        if (this.ultimoFichaje != null) {
-            System.out.println("ÚLTIMO EN ESTE TORNO:     " + this.ultimoFichaje);
-        } else {
-            System.out.println("ÚLTIMO EN ESTE TORNO:     (sin registros en este terminal)");
-        }
-
-        if (this.penultimoFichaje != null) {
-            System.out.println("PENÚLTIMO EN ESTE TORNO:  " + this.penultimoFichaje);
-        } else {
-            System.out.println("PENÚLTIMO EN ESTE TORNO:  (sin registros en este terminal)");
-        }
-    }
-}
-```
-
-**Archivo 4: `pr/src/es/azahartech/caminas/app/ControlAccesoQR.java`**
-```java
-package es.azahartech.caminas.app;
-
-import es.azahartech.caminas.dispositivos.Torno;
-import es.azahartech.caminas.modelo.Campus;
-import es.azahartech.caminas.modelo.Fichaje;
-import java.util.Scanner;
-import java.time.LocalDate;
-
-/**
- * Aplicación principal de consola para la gestión multi-torno del IES El Caminàs.
- * <p>
- * Versión definitiva de cierre del Sprint 4 ({@code v4.0 Oficial}). Actúa exclusivamente
- * como interfaz interactiva, delegando todas las operaciones de negocio, diagnóstico
- * perimetral, ráfagas y evacuación en las entidades encapsuladas del dominio.
- * </p>
- *
- * @author Equipo AzaharTech (Alba Torres, Pau Ferrer, Laia Claramunt)
- * @version 4.0 Oficial (Diciembre 2026)
- * @since JDK 21 LTS
- */
-public class ControlAccesoQR {
-
-    private static final String NOMBRE_CENTRO = "IES El Caminàs (Castellón)";
-
-    /**
-     * Punto de entrada principal de la consola de control de accesos.
-     *
-     * @param args Argumentos de línea de comandos (no utilizados en esta versión).
-     */
-    public static void main(String[] args) {
-        Scanner teclado = new Scanner(System.in);
-        LocalDate fechaActual = LocalDate.now();
-
-        Campus iesElCaminas = new Campus(NOMBRE_CENTRO, 1200, 1190);
-        Torno tornoVestibulo = new Torno(101, "Vestíbulo Principal", iesElCaminas);
-        Torno tornoNorte = new Torno(102, "Puerta Norte Ciclos", iesElCaminas);
-
-        Torno tornoActivo = tornoVestibulo;
-        boolean sesionActiva = true;
-
-        System.out.println("======================================================================");
-        System.out.println("   AZAHARTECH · CONTROL MULTI-TORNO OFICIAL - IES EL CAMINÀS          ");
-        System.out.println("   Versión 4.0 Oficial (Release Sprint 4: Arquitectura POO Completa)  ");
-        System.out.println("   Fecha de sesión: " + fechaActual);
-        System.out.println("======================================================================");
-
-        do {
-            System.out.println("\n----------------------------------------------------------------------");
-            System.out.printf("   PANEL DE OPERACIONES · TORNO ACTIVO: #%d (%s)%n",
-                    tornoActivo.getIdTerminal(), tornoActivo.getUbicacion());
-            System.out.println("----------------------------------------------------------------------");
-            System.out.println("  [0] Conmutar de torno activo (#101 Vestíbulo <-> #102 Puerta Norte)");
-            System.out.println("  [1] Registrar tránsito individual (Entrada / Salida)");
-            System.out.println("  [2] Procesar cola en ráfaga en el torno activo");
-            System.out.println("  [3] Consultar telemetría del torno y ocupación sincronizada del campus");
-            System.out.println("  [4] Diagnóstico perimetral estructurado SESE (3 tornos x 4 canales)");
-            System.out.println("  [5] Activar protocolo de evacuación de emergencia");
-            System.out.println("  [6] Emitir copia de respaldo rectificada del último fichaje");
-            System.out.println("  [7] Cerrar jornada y apagar sistema");
-            System.out.print("Seleccione una operación (0-7): ");
-
-            int opcionMenu = -1;
-            try {
-                opcionMenu = Integer.parseInt(teclado.nextLine().trim());
-            } catch (NumberFormatException e) {
-                opcionMenu = -1;
-            }
-
-            switch (opcionMenu) {
-                case 0:
-                    tornoActivo = (tornoActivo == tornoVestibulo) ? tornoNorte : tornoVestibulo;
-                    System.out.printf(">> TERMINAL CONMUTADO: Operando ahora desde Torno #%d (%s)%n",
-                            tornoActivo.getIdTerminal(), tornoActivo.getUbicacion());
-                    break;
-
-                case 1:
-                    System.out.printf("%n--- [MODO 1: TRÁNSITO INDIVIDUAL EN TORNO #%d] ---%n", tornoActivo.getIdTerminal());
-                    System.out.print("Sentido del tránsito (E = Entrada, S = Salida): ");
-                    String lineaSentido = teclado.nextLine().trim().toUpperCase();
-                    char sentidoTransito = lineaSentido.isEmpty() ? 'E' : lineaSentido.charAt(0);
-
-                    System.out.print("Nombre completo: ");
-                    String nombreLimpio = teclado.nextLine().trim().toUpperCase();
-                    if (nombreLimpio.isEmpty()) {
-                        nombreLimpio = "N/D";
-                    }
-
-                    Fichaje nuevoFichaje;
-
-                    if (sentidoTransito == 'S') {
-                        nuevoFichaje = tornoActivo.registrarSalida(nombreLimpio);
-                        if (nuevoFichaje.isAutorizado()) {
-                            System.out.println(">> VEREDICTO: [SALIDA AUTORIZADA] Torno exterior abierto.");
-                        } else {
-                            System.err.println(">> ALERTA: Imposible autorizar salida; recinto vacío.");
-                        }
-                    } else {
-                        double tempVestibulo = 0.0;
-                        String dniPersonaLimpio = "N/D";
-                        char perfilNormalizado = '?';
-                        boolean datosSintacticamenteCorrectos = true;
-                        String motivoError = "";
-
-                        try {
-                            System.out.print("Temperatura (ºC): ");
-                            tempVestibulo = Double.parseDouble(teclado.nextLine().trim());
-                            System.out.print("DNI: ");
-                            dniPersonaLimpio = teclado.nextLine().trim().toUpperCase();
-                            System.out.print("Perfil (E/D/V/A): ");
-                            String lineaPerfil = teclado.nextLine().trim();
-                            perfilNormalizado = lineaPerfil.isEmpty() ? '?' : Character.toUpperCase(lineaPerfil.charAt(0));
-                        } catch (NumberFormatException e) {
-                            datosSintacticamenteCorrectos = false;
-                            motivoError = "Error de formato numérico.";
-                        }
-
-                        nuevoFichaje = tornoActivo.registrarEntrada(dniPersonaLimpio, nombreLimpio,
-                                perfilNormalizado, tempVestibulo, datosSintacticamenteCorrectos, motivoError);
-
-                        System.out.printf(">> VEREDICTO: %s [Token: %s]%n",
-                                nuevoFichaje.isAutorizado()
-                                        ? "[ENTRADA AUTORIZADA]"
-                                        : "[ENTRADA DENEGADA - " + nuevoFichaje.getMotivo() + "]",
-                                nuevoFichaje.getToken());
-
-                        if (nuevoFichaje.isAutorizado()) {
-                            System.out.printf("   Zona asignada: %s (Estancia máx: %d min)%n",
-                                    nuevoFichaje.obtenerZonaAutorizada(), nuevoFichaje.obtenerEstanciaMaximaMinutos());
-                        }
-
-                        Fichaje previo = tornoActivo.getPenultimoFichaje();
-                        if (nuevoFichaje.esMismoSolicitante(previo)
-                                && nuevoFichaje.getSentido() == previo.getSentido()) {
-                            System.out.println(">> AVISO ANTI-REBOTE: El DNI " + nuevoFichaje.getDni()
-                                    + " coincide con el tránsito anterior de este mismo torno.");
-                        }
-                    }
-
-                    System.out.println(">> Objeto Fichaje registrado: " + nuevoFichaje);
-                    break;
-
-                case 2:
-                    System.out.printf("%n--- [MODO 2: RÁFAGA EN TORNO #%d] ---%n", tornoActivo.getIdTerminal());
-                    System.out.print("Personas en cola para esta ráfaga: ");
-                    int personasEnCola = 0;
-                    try {
-                        personasEnCola = Integer.parseInt(teclado.nextLine().trim());
-                    } catch (NumberFormatException e) {
-                        personasEnCola = 0;
-                    }
-
-                    int restantes = tornoActivo.procesarRafaga(personasEnCola);
-                    System.out.printf(">> Estado tras ráfaga. Plazas disponibles en campus: %d | Restantes en cola: %d%n",
-                            tornoActivo.getAforoDisponibleCampus(), restantes);
-                    break;
-
-                case 3:
-                    System.out.println("\n--- [MODO 3: MONITOR DE TELEMETRÍA SINCRONIZADA] ---");
-                    tornoActivo.mostrarTelemetria();
-                    break;
-
-                case 4:
-                    System.out.println("\n--- [MODO 4: INSPECCIÓN PERIMETRAL ESTRUCTURADA (SESE)] ---");
-                    iesElCaminas.ejecutarDiagnosticoPerimetral(false);
-                    System.out.println("-------------------------------------------------------------------");
-                    break;
-
-                case 5:
-                    System.out.println("\n--- [MODO 5: PROTOCOLO DE EVACUACIÓN DE EMERGENCIA] ---");
-                    tornoActivo.activarEvacuacion();
-                    break;
-
-                case 6:
-                    System.out.println("\n--- [MODO 6: COPIA DEFENSIVA E IGUALDAD (CONSTRUCTOR COPIA)] ---");
-                    Fichaje original = tornoActivo.getUltimoFichaje();
-                    Fichaje copiaRespaldo = tornoActivo.crearCopiaDefensivaUltimo();
-
-                    if (copiaRespaldo == null) {
-                        System.out.println(">> No existe ningún fichaje previo en este torno para clonar.");
-                    } else {
-                        System.out.println("Original en torno:                   " + original);
-                        System.out.println("Copia fabricada con new(original):   " + copiaRespaldo);
-                        System.out.println("¿Misma dirección en memoria (==)?    " + (copiaRespaldo == original));
-                        System.out.println("¿Mismo contenido inicial (equals)?   " + copiaRespaldo.equals(original));
-
-                        System.out.print("Introduce nueva observación para la copia rectificada: ");
-                        String nuevoMotivo = teclado.nextLine().trim();
-                        copiaRespaldo.setMotivo(nuevoMotivo);
-
-                        System.out.println("Copia tras editar motivo:            " + copiaRespaldo);
-                        System.out.println("Original tras editar la copia:       " + original);
-                        System.out.println("¿Siguen siendo equals tras editar?   " + copiaRespaldo.equals(original));
-                    }
-                    break;
-
-                case 7:
-                    System.out.println("\n>> Desconectando terminales de presencia de forma ordenada...");
-                    sesionActiva = false;
-                    break;
-
-                default:
-                    System.err.println(">> Error: Opción no válida. Seleccione una operación entre 0 y 7.");
-                    break;
-            }
-
-        } while (sesionActiva);
-
-        iesElCaminas.mostrarAuditoriaFinal();
-        System.out.printf("DESGLOSE TORNO #101 (Vestíbulo): %d operaciones procesadas%n", tornoVestibulo.getOperacionesLocales());
-        System.out.printf("DESGLOSE TORNO #102 (Norte):     %d operaciones procesadas%n", tornoNorte.getOperacionesLocales());
-        System.out.println("ESTADO DEL DISPOSITIVO:          Sistema multi-torno desconectado.");
-        System.out.println("======================================================================");
-
-        teclado.close();
-    }
-}
-```
-
-**Archivo 5: `pr/src/es/azahartech/caminas/pruebas/PruebasSistemaAcceso.java`**
-```java
-package es.azahartech.caminas.pruebas;
-
-import es.azahartech.caminas.dispositivos.Torno;
-import es.azahartech.caminas.modelo.Campus;
-import es.azahartech.caminas.modelo.Fichaje;
-
-/**
- * Banco de pruebas automatizadas de integración y regresión para el sistema
- * de control de accesos del IES El Caminàs ({@code v4.0 Oficial}).
- *
- * @author Equipo AzaharTech (Alba Torres, Pau Ferrer, Laia Claramunt)
- * @version 4.0 Oficial (Diciembre 2026)
- * @since JDK 21 LTS
- */
-public class PruebasSistemaAcceso {
-
-    private static int totalPruebas = 0;
-    private static int pruebasSuperadas = 0;
-
-    /**
-     * Evalúa el resultado booleano de un caso de prueba, actualiza los contadores
-     * globales de la batería e imprime el veredicto en consola.
-     *
-     * @param nombrePrueba Descripción legible del comportamiento verificado.
-     * @param condicion    Resultado booleano de la comprobación ({@code true} si pasa).
-     */
-    public static void verificar(String nombrePrueba, boolean condicion) {
-        totalPruebas++;
-        if (condicion) {
-            pruebasSuperadas++;
-            System.out.println("  [OK]    " + nombrePrueba);
-        } else {
-            System.err.println("  [FALLO] " + nombrePrueba);
-        }
-    }
-
-    /**
-     * Ejecuta secuencialmente la batería completa de pruebas automatizadas de cierre v4.0.
-     *
-     * @param args Argumentos de línea de comandos (no utilizados).
-     */
-    public static void main(String[] args) {
-        System.out.println("======================================================================");
-        System.out.println("   AZAHARTECH · SUITE DE PRUEBAS OFICIAL (RELEASE v4.0)               ");
-        System.out.println("======================================================================");
-
-        System.out.println("\n--- [1. Validaciones estáticas y fronteras en Fichaje] ---");
-        verificar("Temperatura exacta en límite inferior (35.0) válida", Fichaje.esTemperaturaSegura(35.0));
-        verificar("Temperatura exacta en límite superior (37.5) válida", Fichaje.esTemperaturaSegura(37.5));
-        verificar("Temperatura con fiebre (37.6) rechazada", !Fichaje.esTemperaturaSegura(37.6));
-        verificar("DNI nulo rechazado sin lanzar NullPointerException", !Fichaje.esDniValido(null));
-        verificar("Perfil inválido ('X') rechazado", !Fichaje.esPerfilValido('X'));
-
-        System.out.println("\n--- [2. Encapsulación y Setters defensivos] ---");
-        Fichaje fPrueba = new Fichaje("12345678z", "  ana garcía ", 'E', 'E', 36.5, true, "OK", "TKN1");
-        Fichaje fSegundo = new Fichaje("87654321x", "luis", 'D', 'E', 36.2, true, "OK", "TKN2");
-
-        verificar("Normalización de DNI y nombre en constructor",
-                fPrueba.getDni().equals("12345678Z") && fPrueba.getNombre().equals("ANA GARCÍA"));
-        verificar("Autonumeración secuencial única entre instancias",
-                fSegundo.getId() == fPrueba.getId() + 1);
-
-        fPrueba.setTemperatura(-500.0);
-        verificar("Setter de temperatura bloquea valor imposible (-500.0 -> 0.0)",
-                fPrueba.getTemperatura() == 0.0);
-
-        fPrueba.setNombre("   ");
-        verificar("Setter de nombre protege contra cadena en blanco (-> N/D)",
-                fPrueba.getNombre().equals("N/D"));
-
-        System.out.println("\n--- [3. Constructor copia, igualdad equals y nulos] ---");
-        Fichaje clon = new Fichaje(fSegundo);
-
-        verificar("El clon ocupa distinta dirección en memoria (== es false)", clon != fSegundo);
-        verificar("El clon tiene idéntico contenido lógico (equals es true)", clon.equals(fSegundo));
-
-        clon.setMotivo("Rectificado en prueba");
-        verificar("Modificar el clon NO altera el original",
-                fSegundo.getMotivo().equals("OK") && !clon.equals(fSegundo));
-        verificar("equals(null) devuelve false sin lanzar excepción", !fSegundo.equals(null));
-        verificar("equals(\"Texto\") devuelve false ante otro tipo de objeto", !fSegundo.equals("Texto"));
-
-        System.out.println("\n--- [4. Integración Campus + Multi-Torno + Diagnóstico + Underflow] ---");
-        Campus campusTest = new Campus("IES Test", 100, 98);
-        Torno tVestibulo = new Torno(101, "Vestíbulo", campusTest);
-        Torno tNorte = new Torno(102, "Norte", campusTest);
-
-        Fichaje paso1 = tVestibulo.registrarEntrada("11111111A", "MARTA", 'E', 36.5, true, "");
-        Fichaje paso2 = tNorte.registrarEntrada("22222222B", "JORGE", 'D', 36.4, true, "");
-        Fichaje paso3Bloqueado = tVestibulo.registrarEntrada("33333333C", "ELENA", 'E', 36.3, true, "");
-
-        verificar("Entradas en distintos tornos sincronizan el aforo compartido",
-                paso1.isAutorizado() && paso2.isAutorizado() && campusTest.getPersonasEnCentro() == 100);
-        verificar("Tercer acceso rechazado automáticamente al llenarse el aforo",
-                !paso3Bloqueado.isAutorizado() && tNorte.getAforoDisponibleCampus() == 0);
-
-        Fichaje copiaSeguraTorno = tNorte.crearCopiaDefensivaUltimo();
-        copiaSeguraTorno.setMotivo("Intento de alteración externa");
-        verificar("Copia defensiva de Torno protege su historial interno",
-                tNorte.getUltimoFichaje().getMotivo().equals("Acceso concedido"));
-
-        verificar("Diagnóstico perimetral sano devuelve true",
-                campusTest.ejecutarDiagnosticoPerimetral(false));
-        verificar("Simulación de sabotaje perimetral detiene barrido y devuelve false",
-                !campusTest.ejecutarDiagnosticoPerimetral(true));
-
-        campusTest.activarEvacuacion();
-        Fichaje salidaEnVacio = tNorte.registrarSalida("FANTASMA");
-        verificar("Evacuación vacía el campus y la guardia underflow bloquea salidas en 0",
-                campusTest.getPersonasEnCentro() == 0 && !salidaEnVacio.isAutorizado());
-
-        System.out.println("\n======================================================================");
-        System.out.printf("   RESULTADO DE LA BATERÍA: %d / %d PRUEBAS SUPERADAS%n",
-                pruebasSuperadas, totalPruebas);
-        if (pruebasSuperadas == totalPruebas) {
-            System.out.println("   ESTADO: [CERTIFICADO EN VERDE - RELEASE v4.0 APROBADA]");
-        } else {
-            System.err.println("   ESTADO: [ALERTA - EXISTEN PRUEBAS FALLIDAS]");
-        }
-        System.out.println("======================================================================");
-    }
-}
-```
-
-</details>
-
----
-
-#### 4. Segunda sesión: dojo de entrenamiento y katas de código
-
-*(Redactadas con instrucciones claras, directas y paso a paso).*
-
-##### Kata 1 (Cinturón blanco). Limpieza final y cero avisos amarillos en tu proyecto
-
-Abre cada uno de los archivos `.java` de tu proyecto dentro de `src/` y déjalos completamente limpios para la entrega final `v4.0`:
-1. Pulsa **`Ctrl + Alt + L`** en cada archivo para autoformatear los márgenes e indentación.
-2. Pulsa **`Ctrl + Alt + O`** en cada archivo para borrar automáticamente cualquier `import` que no se esté usando.
-3. Fíjate en la esquina superior derecha del editor de IntelliJ: debe aparecer el icono verde (**✔**). Si ves un triángulo amarillo (**⚠**), coloca el ratón encima para leer qué avisa IntelliJ (por ejemplo, una variable creada que nunca lees o una condición que siempre da lo mismo) y corrígelo.
-
-Revisa estos últimos detalles según tu proyecto:
-
-* **Aventura conversacional:** Asegúrate de que `MiProyecto.java` solo pinta el menú de consola, que toda la lógica de combate y vida está dentro de `Personaje`, `Objeto` y `Escena`, y que tus archivos están ordenados en paquetes con `toString()`, `equals()` y Javadoc.
-* **Motor de recomendación:** Comprueba que `Item`, `Etiqueta` y `Usuario` validan sus rangos (`[0.0, 10.0]`), que el constructor copia aísla bien los objetos, y que todos tus paquetes y Javadoc están libres de avisos amarillos.
-* **Simulador de físicas 2D:** Verifica que `Bola`, `EntornoFisico` y `Escenario` comparten los parámetros sin duplicar constantes de gravedad, que `MiProyecto` solo controla el menú interactivo y que no quedan variables sin usar.
-* **Bóveda de contraseñas:** Comprueba que `Credencial` nunca muestra la contraseña real en `toString()` ni en `getClave()`, que `PoliticaSeguridad` compartida gobierna las validaciones y que todos los métodos públicos tienen su Javadoc.
-
----
-
-##### Kata 2 (Cinturón marrón). Inspección global del proyecto y prueba final de humo
-
-1. En el menú superior de IntelliJ haz clic en **`Code` $\rightarrow$ `Inspect Code...`** (o `Analyze` $\rightarrow$ `Inspect Code...`), elige **Whole project** y pulsa **Analyze**.
-2. Comprueba en la pestaña inferior si queda algún error de compilación, riesgo de `NullPointerException` o aviso de Javadoc y resuélvelo.
-3. Ejecuta primero **`PruebasProyecto.java`** y confirma que todas tus pruebas automáticas salen en verde (**`[OK]`** al 100 %).
-4. Ejecuta después **`MiProyecto.java`** en `.app` y haz una prueba rápida navegando por todas las opciones del menú hasta salir ordenadamente.
-
----
-
-##### Kata 3 (Cinturón negro). Publicación visual en GitHub y etiqueta oficial `v4.0` desde IntelliJ
-
-Sube tu entrega definitiva del Sprint 4 utilizando únicamente la interfaz gráfica de IntelliJ IDEA:
-
-1. **Commit y Push de tu versión final:**
-   * Abre la pestaña lateral **Commit** (`Ctrl + K`), marca **únicamente tus archivos `.java`** dentro de `src/` (asegúrate de no marcar carpetas temporales de salida ni `docs_javadoc/`), escribe el mensaje `feat(pr): entrega consolidada v4.0 - fin de sprint 4` y pulsa **Commit and Push...** (`Ctrl + Alt + K`).
-2. **Creación y subida de la etiqueta de versión (*Tag*):**
-   * En el menú superior, ve a **`Git` $\rightarrow$ `New Tag...`**.
-   * Escribe como nombre de etiqueta **`v0.4.0-sprint4`** y como mensaje `Release v4.0: POO propia completa`. Pulsa **Create Tag**.
-   * Ve a **`Git` $\rightarrow$ `Push...`** (`Ctrl + Shift + K`), marca la casilla **`Push Tags`** abajo a la izquierda y pulsa **Push**.
-3. **Comprobación final:**
-   * Entra en la web de tu repositorio de GitHub y verifica que aparecen tus carpetas de paquetes actualizadas y la etiqueta **`v0.4.0-sprint4`** lista para el **Hito de Consolidación del 1.er Trimestre**.
-
