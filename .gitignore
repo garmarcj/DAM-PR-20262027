@@ -1,0 +1,21 @@
+# Salida compilada y caché de MkDocs
+site/
+.cache/
+
+# Entornos virtuales y caché de Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Archivos del IDE
+.idea/
+*.iml
+.vscode/
+
+# Archivos temporales del sistema operativo
+.DS_Store
+Thumbs.db
+Desktop.ini
+*~
+*.swp
